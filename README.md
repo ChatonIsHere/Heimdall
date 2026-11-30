@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/badge-256.png" width="128" alt=""></p>
+
 # Heimdall
 
 A voice assistant for A Township Tale server admins. Say "Heimdall" and what you want, and Heimdall does it and
