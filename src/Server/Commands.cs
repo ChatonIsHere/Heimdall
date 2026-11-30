@@ -159,7 +159,7 @@ public static class Commands
     private static string ShowPlaces(Player player) => $"Lit {Effects.ShowPlaces(player, Places.All())} places for {player.UserInfo.Username}.";
 
     [ServerOnly]
-    [Command("bifrost", "Open the Bifrost and carry a player up to its hall, as Heimdall does; or close it now (close true).")]
+    [Command("bifrost", "Open the Bifrost on a player, as Heimdall does (everyone and everything near them goes up to its hall); or close it now (close true).")]
     private static string Bifrost(Player player, bool close = false)
     {
         if (close)
@@ -167,7 +167,7 @@ public static class Commands
             Hall.Close("closed from the console");
             return "Closed the Bifrost.";
         }
-        _ = Tools.ToBifrost(new System.Collections.Generic.List<Player> { player });
+        _ = Hall.Take(player);
         return $"Opening the Bifrost for {player.UserInfo.Username}.";
     }
 

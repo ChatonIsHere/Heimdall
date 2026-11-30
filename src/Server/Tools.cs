@@ -75,10 +75,11 @@ internal static class Tools
                         ["forest"] = P("BOOLEAN", "Into the forest."),
                         ["position"] = P("ARRAY", "x, y, z.", "NUMBER"),
                     }, "who"),
-                Fn("open_bifrost", "Open the Bifrost: a hall of rainbow glass high over the town, a temporary place for admins. "
-                    + "Carries players up to it (the speaker if none are named). It closes once empty.", new JObject
+                Fn("open_bifrost", "Open the Bifrost on a player (the speaker unless named, as in \"Bifrost John\"): everyone and "
+                    + "everything near them goes up to a hall of rainbow glass high over the town, a temporary place for admins. "
+                    + "It closes once empty.", new JObject
                     {
-                        ["who"] = P("ARRAY", Who, "STRING"),
+                        ["on"] = P("STRING", "The player it opens on: a name, \"me\" or \"pointed\"."),
                     }),
                 Fn("give", "Spawn an item into an empty hand (else in front). Loose names work: it picks the clear match, "
                     + "or returns candidates to offer with choose.", new JObject
@@ -166,27 +167,18 @@ internal static class Tools
         }
     }
 
-    // "Open the Bifrost": up to the hall, quietly when the speaker went too.
+    // "Open the Bifrost" on a player: quiet when the speaker went too.
     private static async Task<JObject> OpenBifrost(Conversation c, JObject args)
     {
-        if (args["who"] is not JArray { Count: > 0 }) args["who"] = new JArray("me");
+        var on = ((string)args["on"])?.Trim();
         var unknown = new List<string>();
-        var who = Targets(c, args, unknown);
-        if (who.Count == 0) return Result($"No one online matches {string.Join(", ", unknown)}.");
-        var result = Result(await ToBifrost(who));
-        bool seen = who.Contains(c.Player);
-        if (!seen) result["say"] = "Say who is in the Bifrost now, in a few words.";
+        var target = Targets(c, new JObject { ["who"] = new JArray(string.IsNullOrEmpty(on) ? "me" : on) }, unknown).FirstOrDefault();
+        if (target == null) return Result($"No one online matches {on}.");
+        var (text, taken) = await Hall.Take(target);
+        var result = Result(text);
+        bool seen = taken.Contains(c.Player);
+        if (!seen) result["say"] = "Say who went up the Bifrost, in a few words.";
         return Quiet(result, seen);
-    }
-
-    // Opens the hall and carries them up the Bifrost onto it (no burn mark on the glass).
-    internal static async Task<string> ToBifrost(List<Player> who)
-    {
-        var centre = Hall.Open();
-        await Effects.BeforeTeleport(who);
-        var moved = Move(who, centre + Vector3.up);
-        Effects.AfterTeleport(who, scorch: false);
-        return moved + " (the Bifrost)";
     }
 
     // A teleport that went through gets its arrival effects where each player lands, and no spoken reply when the

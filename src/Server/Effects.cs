@@ -25,19 +25,21 @@ internal static class Effects
 
 
     // The Bifrost: a column of swirling rainbow.
-    private static void Column(Vector3 at, float seconds) => Fx.Play("bifrost", at, new FxOptions { Duration = seconds });
+    internal static void Column(Vector3 at, float seconds, float scale = 1f) =>
+        Fx.Play("bifrost", at, new FxOptions { Duration = seconds, Scale = scale });
 
     // How long the Bifrost takes to carry someone up, and to lower them at the other end.
-    private const int RiseMs = 1500, LowerMs = 1500;
+    internal const int RiseMs = 1500, LowerMs = 1500;
 
-    private static void Carry(Player p, bool up) => Wire.SendTo(p, new Frame
+    internal static void Carry(Player p, bool up) => Wire.SendTo(p, new Frame
     {
         Kind = (uint)FrameKind.Lift, Id = (uint)(up ? RiseMs : LowerMs), On = up,
         Text = Config.BifrostLift.ToString(System.Globalization.CultureInfo.InvariantCulture),
     });
 
     // Where the beam touched down, the Bifrost's mark stays burnt into the ground for half a minute.
-    private static void Scorch(Vector3 at) => Fx.Play("bifrost-scorch", at, new FxOptions { Duration = 30f, Silent = true, Delay = 0.15f });
+    internal static void Scorch(Vector3 at, float scale = 1f) =>
+        Fx.Play("bifrost-scorch", at, new FxOptions { Duration = 30f, Silent = true, Delay = 0.15f, Scale = scale });
 
     // A kill comes with lightning, a kick or ban with a puff of smoke where they stood: on each of them, then the
     // command a moment later.
@@ -104,6 +106,13 @@ internal static class Effects
 
     // Before the move: the Bifrost comes down on each of them, burning its mark into the ground, and carries them up
     // into the sky; then they go.
+    // Where each is now, so AfterTeleport can tell when they've gone (BeforeTeleport does this itself).
+    internal static void Leave(IEnumerable<Player> who)
+    {
+        Leaving.Clear();
+        foreach (var (player, feet) in Bodies(who)) Leaving[player] = feet;
+    }
+
     public static async Task BeforeTeleport(IEnumerable<Player> who)
     {
         var bodies = Bodies(who);

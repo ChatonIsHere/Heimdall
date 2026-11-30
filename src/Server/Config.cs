@@ -9,7 +9,7 @@ internal static class Config
 {
     private static MelonPreferences_Entry<string> _model, _voice, _roles, _safe, _instructions, _itemEffect;
     private static MelonPreferences_Entry<int> _idleMinutes, _confirmSeconds;
-    private static MelonPreferences_Entry<float> _groupRadius, _pointAngle, _pointDistance, _bifrostLift, _bifrostHeight;
+    private static MelonPreferences_Entry<float> _groupRadius, _pointAngle, _pointDistance, _bifrostLift, _bifrostHeight, _bifrostRadius;
     private static MelonPreferences_Entry<int> _historyTokens;
     private static MelonPreferences_Entry<bool> _debug;
 
@@ -29,6 +29,8 @@ internal static class Config
     public static float BifrostLift => Math.Max(0f, _bifrostLift.Value);
     // How far above the town's ground the Bifrost hall opens.
     public static float BifrostHeight => Math.Max(30f, _bifrostHeight.Value);
+    // "Open the Bifrost" takes everyone and everything within this many metres of the player it opens on.
+    public static float BifrostRadius => Math.Max(1f, Math.Min(7f, _bifrostRadius.Value));
     // The pointing cone ("that guy"): its half-angle in degrees and how far it reaches.
     public static float PointAngle => Math.Max(1f, _pointAngle.Value);
     public static float PointDistance => Math.Max(2f, _pointDistance.Value);
@@ -56,6 +58,7 @@ internal static class Config
         _groupRadius = c.CreateEntry("GroupRadius", 5f, description: "\"Us\" and \"we\" mean the speaker and everyone within this many metres, in the same area.");
         _bifrostLift = c.CreateEntry("BifrostLift", 30f, description: "Teleports: the Bifrost carries the player this many metres up before they go, and lowers them from as high at the other end (0: no lift).");
         _bifrostHeight = c.CreateEntry("BifrostHeight", 250f, description: "\"Open the Bifrost\": how far above the town's ground its hall opens, metres.");
+        _bifrostRadius = c.CreateEntry("BifrostRadius", 4f, description: "\"Open the Bifrost\": it takes players, creatures and loose items within this many metres of the player (up to 7).");
         _pointAngle = c.CreateEntry("PointAngle", 10f, description: "\"That guy\": the pointing cone's half-angle, degrees (looking uses 70% of it).");
         _pointDistance = c.CreateEntry("PointDistance", 60f, description: "\"That guy\": how far the pointing cone reaches, metres.");
         _historyTokens = c.CreateEntry("HistoryTokens", 3000, description: "Conversation history to keep, in tokens; trimmed back to this once it doubles. Every turn bills all of it.");

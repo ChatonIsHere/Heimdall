@@ -21,10 +21,11 @@ gone; at the other end it comes down again and lowers them gently to the ground,
 down it burns its mark into the ground, glowing with embers for a few seconds and fading after 30. A kill comes with a bolt of lightning, a kick or ban with a puff of smoke, a heal
 or feed with a little holy light, and a given item with a small puff.
 
-"Open the Bifrost" opens a hall of rainbow glass high over the town (`BifrostHeight`, 250 m above the ground) and
-carries you, or whoever you name, up to it: a temporary place for admins to gather, out of sight. It's drawn from above
-only, so nobody below sees it, and it's taken away once nobody has been in it for 20 seconds. Ask Heimdall to teleport
-you anywhere to leave. Dropped items fall through its floor.
+"Open the Bifrost" (or "Bifrost John", "open the Bifrost on John") opens a hall of rainbow glass high over the town
+(`BifrostHeight`, 250 m above the ground). Everyone and everything within `BifrostRadius` (4 m) of you, or of the player
+you name, goes up the Bifrost to it, keeping their places: players, creatures and loose items. It's a temporary place
+for admins, drawn from above only so nobody below sees it, and it's taken away once nobody has been in it for 20
+seconds. Ask Heimdall to teleport you anywhere to leave.
 
 Heimdall keeps it short. When you can see the result (the item in your hand, being somewhere else, the tablet
 opening, someone appearing next to you), he says nothing at all, which also saves a turn of tokens. He speaks when
