@@ -48,8 +48,6 @@ Some effects are only for you:
 
 | Dependency | Where | | What for |
 | --- | --- | --- | --- |
-| [MelonLoader](https://github.com/LavaGang/MelonLoader) 0.7 | client and server | required | loading the mod |
-| [TavernLib](https://github.com/ModdingTavern/TavernLib) | server | required | admin roles from `users.json`; without it nobody can use Heimdall |
 | [Runeworks](https://github.com/ChatonIsHere/Runeworks) | client and server | required | the Bifrost, the listening cue and the other effects |
 | A [Gemini API key](https://aistudio.google.com/apikey) | server | required | the assistant itself |
 | [TabletUILib](https://github.com/SmoothieBrain/TabletUILib) | client | optional | confirmations, choices and lists on your tablet |
