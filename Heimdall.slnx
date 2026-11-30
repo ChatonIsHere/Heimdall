@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Heimdall.Client.csproj" />
+  <Project Path="Heimdall.Server.csproj" />
+</Solution>

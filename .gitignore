@@ -1,0 +1,11 @@
+bin/
+obj/
+.vs/
+*.user
+Local.props
+__pycache__/
+HOST.md
+lib/TabletUILib.dll
+lib/Runeworks.Server.dll
+lib/Runeworks.Client.dll
+docs/plan.md

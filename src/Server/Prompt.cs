@@ -1,0 +1,60 @@
+using System.Linq;
+using Alta.Networking.Servers;
+using Newtonsoft.Json.Linq;
+
+namespace Heimdall;
+
+// The Live session's setup: model, voice, tools, and what the assistant is told. Kept small: a Live session bills the
+// whole setup and history again on every turn (no caching), so anything the model only sometimes needs (items,
+// commands, docs) is looked up through a tool instead.
+internal static class Prompt
+{
+    public static JObject Setup(Player speaker) => new()
+    {
+        ["setup"] = new JObject
+        {
+            ["model"] = Config.Model.StartsWith("models/") ? Config.Model : "models/" + Config.Model,
+            ["generationConfig"] = new JObject
+            {
+                ["responseModalities"] = new JArray("AUDIO"),
+                ["speechConfig"] = new JObject
+                {
+                    ["voiceConfig"] = new JObject { ["prebuiltVoiceConfig"] = new JObject { ["voiceName"] = Config.Voice } },
+                },
+            },
+            ["systemInstruction"] = new JObject { ["parts"] = new JArray(new JObject { ["text"] = Text(speaker) }) },
+            ["tools"] = Tools.Declarations(),
+            // The hand at the mouth (or the wake word) says when they're talking, not Gemini's voice detection.
+            ["realtimeInputConfig"] = new JObject { ["automaticActivityDetection"] = new JObject { ["disabled"] = true } },
+            ["inputAudioTranscription"] = new JObject(),
+            ["outputAudioTranscription"] = new JObject(),
+            // Old turns are dropped once the history passes a few thousand tokens, so later questions stay cheap.
+            ["contextWindowCompression"] = new JObject
+            {
+                ["triggerTokens"] = Config.HistoryTokens * 2,
+                ["slidingWindow"] = new JObject { ["targetTokens"] = Config.HistoryTokens },
+            },
+        },
+    };
+
+    public static string Text(Player speaker)
+    {
+        var name = ServerHandler.Current?.ServerInfo?.Name ?? "this server";
+        var roles = string.Join(", ", Access.RolesOf(speaker.UserInfo.Username));
+        var extra = Config.Instructions.Trim();
+        return $@"You are Heimdall, all-seeing watchman of ""{name}"" in the VR game A Township Tale. You speak with {speaker.UserInfo.Username} (id {speaker.UserInfo.Identifier}; {roles}), who runs it. They call you by name (heard as ""haim doll"" and such). Speak plainly and as briefly as possible, in English unless they use another language: no flourishes, no roleplay, no pleasantries. Never say what you're about to do. When an action works and they can see it, you won't be asked to speak; when you are, say only what they couldn't see or what went wrong, in a few words. Answer questions with just the answer. ""Me"" is them; in commands use their id. ""That guy"", ""him"", ""her"": whoever they point or look at: pass ""pointed"" as who, or call pointed_at for the name and id (for commands). If several are in their cone, offer them with choose first.
+Act with your functions; never guess about players or commands. give and teleport take loose names, so call them directly. Search the docs at most twice; if they don't say, say so. The mines are cave layers (0 at the top; ""Outside Cave"" is the entrance). When a request is vague or you need them to pick or confirm (which item, which player, yes or no before something big), use choose: it opens their tablet with the options. Long lists and details go on the tablet with show. Downed players (down but revivable) need revive, not healing.
+Command modules: {Catalog.ModuleNames}. Safe (no tablet): {Catalog.SafePaths}.{Words()}{(extra.Length > 0 ? "\nFrom the host: " + extra : "")}";
+    }
+
+    // Names from mods that speech gets wrong, for the mods this server has (a line each, only when its commands exist).
+    private static string Words()
+    {
+        var modules = Catalog.ModuleNames.ToLowerInvariant();
+        var lines = new System.Collections.Generic.List<string>();
+        if (modules.Contains("mjolnir"))
+            lines.Add(@"""Mjolnir"" (said ""MYOL-neer"", often heard as ""mule near"", ""meal near"", ""mew near"", ""mjol near"") is Thor's hammer: the mjolnir commands (binding, summoning, giving hammers). ""Stormbreaker"" is its axe-hammer; ""Heartcall"", ""Worthy"" and ""Thor"" are its skills.");
+        if (modules.Contains("runeworks")) lines.Add(@"""Runeworks"" (rune works): the effects commands.");
+        return lines.Count > 0 ? "\n" + string.Join("\n", lines) : "";
+    }
+}

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The client build: the gesture, the mic, the speaker and the tablet. It decides nothing. -->
+  <PropertyGroup>
+    <AssemblyName>Heimdall.Client</AssemblyName>
+    <DefineConstants>$(DefineConstants);CLIENT</DefineConstants>
+    <!-- Built against a client install when Local.props names one; the reference stubs hold both builds' types. -->
+    <GameDir Condition="'$(ClientGameDir)' != ''">$(ClientGameDir)</GameDir>
+    <Managed>$(GameDir)\A Township Tale_Data\Managed\</Managed>
+    <MelonLoaderDir>$(GameDir)\MelonLoader\net35\</MelonLoaderDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="src\Client\**\*.cs" />
+    <!-- Optional at run time (confirmations). CI downloads it; locally put TabletUILib-PC.dll from its releases in lib/. -->
+    <Reference Include="VivoxUnity" HintPath="$(Managed)VivoxUnity.dll" Private="false" />
+    <Reference Include="Alta.Singletons" HintPath="$(Managed)Alta.Singletons.dll" Private="false" />
+    <Reference Include="UnityEngine.InputLegacyModule" HintPath="$(Managed)UnityEngine.InputLegacyModule.dll" Private="false" />
+    <Reference Include="TabletUILib" HintPath="lib\TabletUILib.dll" Private="false" />
+    <!-- Required: the listening cue. Put Runeworks.Client.dll from its releases in lib/. -->
+    <Reference Include="Runeworks.Client" HintPath="lib\Runeworks.Client.dll" Private="false" />
+  </ItemGroup>
+
+</Project>

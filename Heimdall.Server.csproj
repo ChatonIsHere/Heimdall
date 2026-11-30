@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The server build: the AI session, the tools and the role check. -->
+  <PropertyGroup>
+    <AssemblyName>Heimdall.Server</AssemblyName>
+    <DefineConstants>$(DefineConstants);SERVER</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="src\Server\**\*.cs" />
+    <!-- Required at run time: the teleport and kill effects. Put Runeworks.Server.dll from its releases in lib/. -->
+    <Reference Include="Runeworks.Server" HintPath="lib\Runeworks.Server.dll" Private="false" />
+  </ItemGroup>
+
+</Project>

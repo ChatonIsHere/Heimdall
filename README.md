@@ -1,0 +1,121 @@
+# Heimdall
+
+A voice assistant for A Township Tale server admins. Say "Heimdall" and what you want, and Heimdall does it and
+answers out loud.
+
+- "Get me to the mines." "Teleport me to the blacksmith's." "Bring Bob to me."
+- "Who's online?" "Who's closest to me?" "Is anyone between layers 50 and 100?"
+- "Send him to the mines", "kill that guy", "give her an apple" while pointing at someone (or looking at them).
+- "Feed everyone in the forest." "Remember this spot as the farm." "Give me an apple."
+
+A small speech recogniser (Vosk) listens for the name on your own PC, so nothing goes anywhere until you say it. It knows a few ways different voices come out ("haim doll",
+"hime dull", "hindle") and matches anything that sounds like Heimdall.
+
+It runs on Google's Gemini Live API, which listens, decides and speaks in one go. The server holds the API key and
+does the thinking. Your game sends nothing until it hears the name, and plays the answer to you alone. (Holding an
+empty hand to your mouth, where you'd eat, works too with `Gesture = true`.)
+
+Teleports come with [Runeworks](https://github.com/ChatonIsHere/Runeworks) effects: the Bifrost comes down on each
+player as a column of swirling rainbow, carries them up into the sky (`BifrostLift`, 30 m; 0 for none) and they're
+gone; at the other end it comes down again and lowers them gently to the ground, with no fall damage. Where it touches
+down it burns its mark into the ground, glowing with embers for a few seconds and fading after 30. A kill comes with a bolt of lightning, a kick or ban with a puff of smoke, a heal
+or feed with a little holy light, and a given item with a small puff.
+
+"Open the Bifrost" opens a hall of rainbow glass high over the town (`BifrostHeight`, 250 m above the ground) and
+carries you, or whoever you name, up to it: a temporary place for admins to gather, out of sight. It's drawn from above
+only, so nobody below sees it, and it's taken away once nobody has been in it for 20 seconds. Ask Heimdall to teleport
+you anywhere to leave. Dropped items fall through its floor.
+
+Heimdall keeps it short. When you can see the result (the item in your hand, being somewhere else, the tablet
+opening, someone appearing next to you), he says nothing at all, which also saves a turn of tokens. He speaks when
+something failed or happened out of your sight, such as sending someone far away somewhere else. He still asks when
+a request is unclear, usually with choices on the tablet.
+
+Downed players (knocked down, waiting for someone to revive them with crystals) can't be healed back up. Say "revive
+Bob": Heimdall completes the revive the way the crystals do, then tops their health up.
+
+Some effects are only for you:
+
+- A small rune circle over your left hand while Heimdall listens, until the answer starts (`Cue`).
+- A ring under whoever "that guy" turns out to be. When several people are in the cone, each gets a numbered ring to
+  match the choices on your tablet.
+- A compass circle where you save a place. Say "and mark it" to leave one there that everyone sees until the place is
+  forgotten.
+- "Show me the places" puts a beam of light over each place within 500 m for 15 s.
+
+## Who installs what
+
+- **The server** runs Heimdall.Server and Runeworks.Server.
+- **Every player** installs Heimdall.Client and Runeworks.Client, and the mod manager makes the versions match the
+  server's. Only admins (the `owner` or `moderator` role in `users.json`, TavernLib) can talk to it; change the roles
+  with `Roles` in MelonPreferences.cfg. Anyone else who says the name hears a short "not for you" sound, and their game
+  stops listening until they join again.
+
+## The tablet
+
+With [TabletUILib](https://github.com/SmoothieBrain/TabletUILib) on your game, Heimdall uses your tablet for:
+
+- **Run or Cancel** on any command not on the `SafeCommands` list, so a misheard "kick" never happens by itself.
+- **Choices**: when a request could mean several things ("give me a handle"), it puts the options on the tablet. Press
+  one, or press "none of these" and say it.
+- **Lists and details** it would rather show than read out.
+- **Your last question and its answer**, on the home page, so a mishearing is easy to spot.
+
+Without TabletUILib, commands that need Run are refused and choices are asked out loud.
+
+Heimdall's own actions run at once: looking up players, places, items and the docs, teleporting, giving items (into
+an empty hand, or in front of you), feeding and healing, saving places. A command that doesn't parse goes back to
+the assistant to fix, not to your tablet. A saved `SafeCommands` in MelonPreferences.cfg stays as it was when a new
+version changes the default; delete the line to get the new default.
+
+## Tokens
+
+Gemini's Live API bills the whole setup and conversation on every turn, with no caching, and the free tier allows
+65,000 tokens a minute. So the prompt stays small (about 1,500 tokens). Items, console commands and game knowledge
+are looked up when needed. Game knowledge comes from [TavernDocs](https://townshiptale.dev), whose index is kept
+in `UserData/Heimdall/docs`. Old turns are dropped once the history passes `HistoryTokens` twice over. A question
+with one lookup costs about 2,000 to 2,500 tokens.
+
+## Install
+
+- **Server:** `Heimdall.Server.dll` in `Mods`, with TavernLib. Put a Gemini API key from
+  [AI Studio](https://aistudio.google.com/apikey) in `UserData/Heimdall/gemini_key.txt`, or set `GEMINI_API_KEY`.
+- **Admins' games:** `Heimdall.Client.dll` in `Mods`, plus TabletUILib for the tablet. For the wake word, put Vosk
+  in `UserData/Heimdall/vosk`: `libvosk.dll` and the three DLLs beside it from
+  [vosk-win64-0.3.45](https://github.com/alphacep/vosk-api/releases/tag/v0.3.45), and the
+  [small English model](https://alphacephei.com/vosk/models) unpacked as `model/`. Without it, the hand still works.
+
+## Settings
+
+Server (`[Heimdall]` in MelonPreferences.cfg):
+
+| Setting | Default | |
+| --- | --- | --- |
+| `Model` | `gemini-3.8-live` | The Gemini Live model. |
+| `Voice` | `Iapetus` | The voice it answers in. |
+| `Roles` | `owner, moderator` | Who may use it. |
+| `SafeCommands` | teleports, feeding, lists | Commands, by how they start, that don't need the tablet. |
+| `Instructions` | | Anything extra to tell it, such as server rules or what places are called. |
+| `GroupRadius` | `5` | "Us" and "we" mean you and everyone within this many metres, in the same area. |
+| `ItemEffect` | `smoke-puff` | A Runeworks effect, played small, where a given item appears (`runeworks list` shows them); empty for none. |
+| `PointAngle` | `10` | "That guy": the pointing cone's half-angle in degrees (looking uses 70% of it). |
+| `PointDistance` | `60` | How far the pointing cone reaches, in metres. |
+| `HistoryTokens` | `3000` | Conversation history kept, in tokens; every turn bills all of it. |
+| `IdleMinutes` | `5` | How long a conversation stays open, so follow-ups like "and Bob too" work. |
+| `ConfirmSeconds` | `60` | How long the tablet waits. |
+| `Debug` | `false` | Log every message to and from Gemini (without audio). |
+
+Client: `WakeWord` (on), `WakeWords` (Heimdall), `WakeSpellings` (other ways it's heard), `WakeLog` (log what the
+listener hears, on your PC only, to add spellings), `Enabled`, `Reach` (how close to the mouth, 0.08 m), `Microphone` (empty: the voice chat one), `Volume`,
+`Chimes`, `Cue` (the rune circle over your hand), and `Key` for flat screen (hold to talk).
+
+## Console
+
+`heimdall status`, `heimdall places`, `heimdall showplaces <player>`, `heimdall commands` (writes the command list it gets), `heimdall forget
+<player>`, `heimdall debug <on>`, and for testing without a headset `heimdall ask <player> <text>` and `heimdall
+ask-wav <player> <file.wav>`.
+
+## Places
+
+It knows the game's spawn areas, the map's landmarks, the caves by layer and the forest. Add your own by standing
+there and saying "remember this spot as ...". They're kept in `UserData/Heimdall/places.json`.

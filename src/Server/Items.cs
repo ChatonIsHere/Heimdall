@@ -1,0 +1,131 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Alta;
+using Alta.Networking;
+using UnityEngine;
+
+namespace Heimdall;
+
+// What can be given: every prefab that can be spawned through commands and held, by its name, and the materials
+// parts can be made of. The model gets the whole list in its prompt, so it picks "Rod Medium" for "a medium rod"
+// itself; Find is the fallback for names it gets wrong.
+internal static class Items
+{
+    private static List<NetworkPrefab> _all;
+
+    public static List<NetworkPrefab> All => _all ??= PrefabManager.AllPrefabs
+        .Where(p => p != null && p.CanBeSpawnedThroughCommand && p.GetComponentInChildren<Pickup>(true) != null)
+        .OrderBy(p => p.name).ToList();
+
+    // Materials worth offering: not the training metals or the ones the game marks unused.
+    public static List<PhysicalMaterial> Materials => HashedGeneralValue<PhysicalMaterial>.All
+        .Where(m => m != null && !m.name.StartsWith("Training") && m.name != "Redwood Gotera Core Material"
+                    && m.name is not ("Aluminium" or "Brass" or "Tin"))
+        .OrderBy(m => m.name).ToList();
+
+    public static string MaterialText => string.Join(", ", Materials.Select(m => m.name));
+
+    public static NetworkPrefab Exact(string name)
+    {
+        var key = Squash(name);
+        return All.FirstOrDefault(p => Squash(p.name) == key);
+    }
+
+    // The closest items by shared words (singular, ignoring case and "the"), best first.
+    public static List<(NetworkPrefab prefab, double score)> Ranked(string name, int count = 12)
+    {
+        var want = Words(name);
+        if (want.Count == 0) return new List<(NetworkPrefab, double)>();
+        return All.Select(p => (p, score: Score(want, Words(p.name))))
+            .Where(x => x.score > 0)
+            .OrderByDescending(x => x.score).ThenBy(x => x.p.name.Length)
+            .Take(count).ToList();
+    }
+
+    // A loose name settled: the one clearly best match (every word found, and well ahead of the next), else null.
+    public static NetworkPrefab Clear(string name, List<(NetworkPrefab prefab, double score)> ranked)
+    {
+        if (ranked.Count == 0) return null;
+        int words = Words(name).Count;
+        bool allFound = ranked[0].score >= words - 0.45;
+        bool ahead = ranked.Count == 1 || ranked[0].score - ranked[1].score >= 0.5;
+        return allFound && ahead ? ranked[0].prefab : null;
+    }
+
+    public static string Label(NetworkPrefab p) => p.name + (TakesMaterial(p) ? "*" : "");
+
+    public static bool TakesMaterial(NetworkPrefab p) => p.GetComponentInChildren<PhysicalMaterialPart>(true) != null;
+
+    // The item groups, by first word, with how many each: a short map of what there is.
+    public static string Groups => _groups ??= string.Join(", ", All.GroupBy(p => p.name.Split(' ')[0])
+        .OrderBy(g => g.Key).Select(g => g.Count() > 1 ? $"{g.Key} ({g.Count()})" : g.Key));
+
+    private static string _groups;
+
+    private static double Score(List<string> want, List<string> have)
+    {
+        double score = 0;
+        foreach (var w in want)
+        {
+            if (have.Contains(w)) score += 1;
+            else if (have.Any(h => h.StartsWith(w) || w.StartsWith(h))) score += 0.6; // "pick" and "pickaxe"
+        }
+        // A name that is mostly other words fits less well.
+        return score - 0.1 * have.Count(h => !want.Contains(h));
+    }
+
+    // A material named at the start of an item name ("Gold Short Sword Blade"): the material and the rest.
+    public static PhysicalMaterial SplitMaterial(ref string name)
+    {
+        foreach (var m in Materials.OrderByDescending(m => m.name.Length))
+        {
+            if (!name.StartsWith(m.name + " ", StringComparison.OrdinalIgnoreCase)) continue;
+            name = name.Substring(m.name.Length + 1).Trim();
+            return m;
+        }
+        return null;
+    }
+
+    public static PhysicalMaterial Material(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return null;
+        var key = Squash(name);
+        return Materials.FirstOrDefault(m => Squash(m.name) == key)
+            ?? Materials.FirstOrDefault(m => Squash(m.name).StartsWith(key) || key.StartsWith(Squash(m.name)));
+    }
+
+    private enum Kind { Metal, Wood, Leather, Cloth }
+
+    private static Kind KindOf(PhysicalMaterial m)
+    {
+        var n = m?.name ?? "";
+        if (n.Contains("Leather")) return Kind.Leather;
+        if (n is "Canvas" or "Rope" or "Straw") return Kind.Cloth;
+        if (n is "Ash" or "Birch" or "Oak" or "Redwood" or "Walnut" || n.StartsWith("Redwood")) return Kind.Wood;
+        return Kind.Metal;
+    }
+
+    // Makes the item's parts of that material: the parts already of the same kind ("gold" turns a sword's blade and
+    // guard gold but leaves its wooden handle), or every part when none are. False if it has no material parts.
+    public static bool Apply(NetworkEntity entity, PhysicalMaterial material)
+    {
+        var parts = entity.GetComponentsInChildren<PhysicalMaterialPart>(true);
+        if (parts.Length == 0) return false;
+        var kind = KindOf(material);
+        var same = parts.Where(p => KindOf(p.PhysicalMaterial) == kind).ToArray();
+        foreach (var p in same.Length > 0 ? same : parts) p.SetMaterial(material);
+        return true;
+    }
+
+    private static string Squash(string s) => new string((s ?? "").ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
+
+    private static readonly HashSet<string> Skip = new() { "the", "a", "an", "of", "some", "me", "my" };
+
+    private static List<string> Words(string s) => (s ?? "").ToLowerInvariant()
+        .Split(new[] { ' ', '-', '_', '\'' }, StringSplitOptions.RemoveEmptyEntries)
+        .Select(w => new string(w.Where(char.IsLetterOrDigit).ToArray()))
+        .Where(w => w.Length > 0 && !Skip.Contains(w))
+        .Select(w => w.Length > 3 && w.EndsWith("s") && !w.EndsWith("ss") ? w.Substring(0, w.Length - 1) : w)
+        .ToList();
+}
