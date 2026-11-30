@@ -81,13 +81,15 @@ internal static class Tools
                     {
                         ["on"] = P("STRING", "The player it opens on: a name, \"me\" or \"pointed\"."),
                     }),
-                Fn("give", "Spawn an item into an empty hand (else in front). Loose names work: it picks the clear match, "
+                Fn("give", "Spawn items into an empty hand (else in front), loose or packed. Loose names work: it picks the clear match, "
                     + "or returns candidates to offer with choose.", new JObject
                     {
                         ["item"] = P("STRING", "The item, as said (\"medium rod\") or its game name (\"Rod Medium\")."),
                         ["material"] = P("STRING", "For items marked *: Gold, Iron, Oak... Default: the usual one; don't ask."),
                         ["who"] = P("ARRAY", Who + " Default: me.", "STRING"),
-                        ["count"] = P("INTEGER", "1-20 each."),
+                        ["count"] = P("INTEGER", "Each: 1-20 loose, up to 300 packed."),
+                        ["pack"] = P("STRING", "loose, pouch or bag, if they say (\"in a bag\", \"loose\"). Default: pouches for a stack "
+                            + "of something that stacks (stone, wood), a bag for a lot of it, else loose."),
                     }, "item"),
                 Fn("find_items", "Item names matching words (* = takes a material); with no words, the item groups.",
                     new JObject { ["query"] = P("STRING", "Words, or empty.") }),
@@ -450,40 +452,86 @@ internal static class Tools
         var unknown = new List<string>();
         var who = Targets(c, args, unknown);
         if (who.Count == 0) return Result($"No one online matches {string.Join(", ", unknown)}.");
-        int count = Mathf.Clamp(args["count"]?.Type == JTokenType.Integer ? (int)args["count"] : 1, 1, 20);
+        var item = Packs.ItemOf(prefab);
+        var pack = Packs.Choose(Packs.Parse((string)args["pack"]), item, Mathf.Clamp(args["count"]?.Type == JTokenType.Integer ? (int)args["count"] : 1, 1, 300));
+        var extra = new List<string>();
+        if (pack == Packs.Pack.Pouch && !Packs.Stacks(item))
+        {
+            extra.Add($"{prefab.name} doesn't stack, so not in a pouch.");
+            pack = Packs.Pack.Loose;
+        }
+        var bag = pack == Packs.Pack.Bag ? Packs.Bag(item, 300) : null;
+        if (pack == Packs.Pack.Bag && bag == null)
+        {
+            extra.Add($"No bag takes {prefab.name}.");
+            pack = Packs.Stacks(item) ? Packs.Pack.Pouch : Packs.Pack.Loose;
+        }
+        // Loose items are fiddly in numbers; packed ones go up to 300.
+        int count = Mathf.Clamp(args["count"]?.Type == JTokenType.Integer ? (int)args["count"] : 1, 1, pack == Packs.Pack.Loose ? 20 : 300);
+        if (pack == Packs.Pack.Bag) bag = Packs.Bag(item, count);
         var done = new List<string>();
         bool materialTook = material == null;
         string madeOf = null;
+        void Made(Alta.Networking.NetworkEntity entity)
+        {
+            if (material != null) materialTook |= Items.Apply(entity, material);
+            madeOf ??= string.Join(", ", entity.GetComponentsInChildren<PhysicalMaterialPart>(true)
+                .Select(m => m.PhysicalMaterial?.name).Where(n => n != null).Distinct());
+        }
         foreach (var p in who)
         {
             var body = p.PlayerController;
             if (body == null) continue;
             var head = body.Head;
             var flat = Vector3.ProjectOnPlane(head.forward, Vector3.up).normalized;
-            var hand = !body.RightController.Interactor.IsInteracting ? body.RightController
-                : !body.LeftController.Interactor.IsInteracting ? body.LeftController : null;
-            bool held = false;
-            for (int i = 0; i < count; i++)
+            Vector3 Spot(int i) => head.position + flat * 0.5f + Vector3.up * (0.1f * i);
+            var spawned = new List<Alta.Networking.NetworkEntity>();
+            var parts = new List<string>();
+            int left = count;
+            if (bag != null)
+            {
+                var (box, put) = Packs.Fill(bag, item, left, Spot(0), x => Made(x.Entity));
+                if (box != null) spawned.Add(box);
+                left -= put;
+                if (put > 0) parts.Add($"{put} in {("AEIOU".IndexOf(bag.name[0]) >= 0 ? "an" : "a")} {bag.name}");
+            }
+            if (pack != Packs.Pack.Loose)
+            {
+                // A pouch of one breaks open, so a last single one goes loose.
+                int pouches = 0, inPouches = 0;
+                while (left > 1)
+                {
+                    var (box, put) = Packs.Fill(CommonPrefabs.PouchPrefab, item, left, Spot(spawned.Count), x => Made(x.Entity));
+                    if (box == null) break;
+                    spawned.Add(box);
+                    left -= put;
+                    pouches++;
+                    inPouches += put;
+                }
+                if (pouches > 0) parts.Add($"{inPouches} in {pouches} pouch{(pouches > 1 ? "es" : "")}");
+            }
+            if (left > 0) parts.Add($"{left} loose");
+            for (; left > 0; left--)
             {
                 // As the spawn command does: made without a chunk, given its material, then put in the chunk, so
                 // players get it finished.
-                var at = head.position + flat * 0.5f + Vector3.up * (0.1f * i);
+                var at = Spot(spawned.Count);
                 var entity = SpawnHelper.Spawn(prefab, SpawnData.Default, (Alta.Chunks.Chunk)null, at, Quaternion.identity);
                 if (entity == null) continue;
-                if (material != null) materialTook |= Items.Apply(entity, material);
+                Made(entity);
                 entity.Chunk = Alta.Chunks.LocationChunkHelper.GetBestContaining(at);
-                madeOf ??= string.Join(", ", entity.GetComponentsInChildren<PhysicalMaterialPart>(true)
-                    .Select(m => m.PhysicalMaterial?.name).Where(n => n != null).Distinct());
-                if (i == 0 && hand != null && entity.CommonPickup is { } pickup)
-                {
-                    hand.Interactor.StartInteract(pickup, isFromNetwork: false, isForced: true, isForcingHold: true);
-                    held = true;
-                }
-                if (i == 0) Effects.Puff(held ? hand.transform.position : at);
+                spawned.Add(entity);
             }
-            done.Add($"{p.UserInfo.Username} ({(held ? "in hand" : "in front, hands full")})");
+            if (spawned.Count == 0) continue;
+            var hand = !body.RightController.Interactor.IsInteracting ? body.RightController
+                : !body.LeftController.Interactor.IsInteracting ? body.LeftController : null;
+            bool held = hand != null && spawned[0].CommonPickup != null;
+            if (held) hand.Interactor.StartInteract(spawned[0].CommonPickup, isFromNetwork: false, isForced: true, isForcingHold: true);
+            Effects.Puff(held ? hand.transform.position : Spot(0));
+            done.Add($"{p.UserInfo.Username} ({string.Join(", ", parts)}; {(held ? "the first in hand" : "in front, hands full")})");
         }
         var note = (unknown.Count > 0 ? $" Nobody online matched {string.Join(", ", unknown)}." : "")
+            + (extra.Count > 0 ? " " + string.Join(" ", extra) : "")
             + (materialTook ? "" : $" {prefab.name} can't be made of {material.name}, so it's the usual material.");
         var what = material != null && materialTook ? $"{material.name} {prefab.name}" : prefab.name;
         if (picked != null) note += $" (\"{name}\" taken as {picked}.)";

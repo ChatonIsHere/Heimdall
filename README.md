@@ -9,6 +9,7 @@ answers out loud.
 - "Who's online?" "Who's closest to me?" "Is anyone between layers 50 and 100?"
 - "Send him to the mines", "kill that guy", "give her an apple" while pointing at someone (or looking at them).
 - "Feed everyone in the forest." "Remember this spot as the farm." "Give me an apple."
+- "Give me 40 stone." "Give me 100 iron ore in a bag." "Give me five apples, loose."
 
 A small speech recogniser (Vosk) listens for the name on your own PC, so nothing goes anywhere until you say it. It knows a few ways different voices come out ("haim doll",
 "hime dull", "hindle") and matches anything that sounds like Heimdall.
@@ -76,7 +77,8 @@ With [TabletUILib](https://github.com/SmoothieBrain/TabletUILib) on your game, H
 Without TabletUILib, commands that need Run are refused and choices are asked out loud.
 
 Heimdall's own actions run at once: looking up players, places, items and the docs, teleporting, giving items (into
-an empty hand, or in front of you), feeding and healing, saving places. A command that doesn't parse goes back to
+an empty hand, or in front of you; a stack of something that stacks comes in pouches, or a bag when there's a lot,
+unless you ask for them loose or in a bag), feeding and healing, saving places. A command that doesn't parse goes back to
 the assistant to fix, not to your tablet. A saved `SafeCommands` in MelonPreferences.cfg stays as it was when a new
 version changes the default; delete the line to get the new default.
 
