@@ -17,6 +17,9 @@
     <Reference Include="Alta.Singletons" HintPath="$(Managed)Alta.Singletons.dll" Private="false" />
     <Reference Include="UnityEngine.InputLegacyModule" HintPath="$(Managed)UnityEngine.InputLegacyModule.dll" Private="false" />
     <Reference Include="TabletUILib" HintPath="lib\TabletUILib.dll" Private="false" />
+    <!-- Unzipping the Vosk download. -->
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
     <!-- Required: the listening cue. Put Runeworks.Client.dll from its releases in lib/. -->
     <Reference Include="Runeworks.Client" HintPath="lib\Runeworks.Client.dll" Private="false" />
   </ItemGroup>

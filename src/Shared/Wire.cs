@@ -22,6 +22,7 @@ internal enum FrameKind : uint
     Choice = 12,  // Offer options on the tablet and send a Pick. Id = the choice, Text = the question, then one option a line.
     Show = 13,    // Show information on the tablet. Text = a title, then one line each.
     Lift = 14,    // The Bifrost carries you up (On) before a teleport, or lowers you (not On) after. Id = ms, Text = metres.
+    Admin = 15,   // You can use Heimdall here (On), or not: the tablet app shows only for admins.
 }
 
 internal struct Frame

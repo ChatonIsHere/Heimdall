@@ -7,9 +7,8 @@ using TabletUILib;
 
 namespace Heimdall;
 
-// Heimdall on the in-game tablet, with TabletUILib (optional: this class only loads when it's there). The server
-// sends three things, queued and shown one at a time: a command to Run or Cancel, a question with options to pick
-// from, and information to read. The home page shows the last exchange.
+// Heimdall's tablet app (TabletUILib, optional), for admins only. It queues commands to Run or Cancel, questions to
+// pick from and information to read, and offers the wake word's download.
 internal static class Tablet
 {
     private enum Kind { Confirm, Choice, Info }
@@ -35,7 +34,21 @@ internal static class Tablet
     {
         _answer = answer;
         _pick = pick;
+    }
+
+    private static bool _added;
+
+    // The server says this player is an admin: the app appears (it stays until the game restarts).
+    public static void Admin(bool on)
+    {
+        if (!on || _added) return;
+        _added = true;
         TabletUI.AddApp("Heimdall", "HMD", Home);
+    }
+
+    public static void Refresh()
+    {
+        if (_added && TabletUI.IsShowing(Home)) TabletUI.Refresh();
     }
 
     public static void Note(string text)
@@ -69,6 +82,7 @@ internal static class Tablet
             var home = new Page("HEIMDALL", "Your last question");
             foreach (var line in _last.Split('\n')) home.Text(line);
             if (_lastInfo != null) home.Link("last list", _lastInfo.Title, () => InfoPage(_lastInfo, closing: false));
+            WakeWord(home);
             return home;
         }
         var item = Queue[0];
@@ -83,6 +97,19 @@ internal static class Tablet
         };
         if (Queue.Count > 1) page.Text($"{Queue.Count - 1} more waiting");
         return page;
+    }
+
+    // The wake word: on, waiting for a restart, downloading, or a button to download Vosk.
+    private static void WakeWord(Page page)
+    {
+        if (Wake.Running) page.Text("Wake word", "on");
+        else if (VoskSetup.Busy) page.Text("Wake word", VoskSetup.State);
+        else if (Vosk.Installed) page.Text("Wake word", "restart the game to turn it on");
+        else page.Button("Wake word", "download Vosk, the speech recogniser (56 MB)", () =>
+        {
+            VoskSetup.Start();
+            TabletUI.Refresh();
+        });
     }
 
     private static Page ChoicePage(Item item)

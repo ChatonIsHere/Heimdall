@@ -60,11 +60,31 @@ public class ServerMod : MelonMod
         if (Time.realtimeSinceStartup < _nextTidy) return;
         _nextTidy = Time.realtimeSinceStartup + 10f;
         Conversation.Tidy();
+        Core.Guard("admins", TellAdmins);
         // Shrines are learnt as their chunks load (players change their skills, too).
         if (++_tidies % (Conversation.Open ? 3 : 30) == 0) Core.Guard("shrines", () => Shrines.Scan());
     }
 
     private static readonly System.Collections.Generic.Dictionary<int, float> Refused = new();
+    // What each player was last told about being an admin, by user id (players who left are dropped).
+    private static readonly System.Collections.Generic.Dictionary<int, bool> Told = new();
+
+    // Every few seconds: tells each player whose admin status is new or changed, so the tablet app shows only for admins.
+    private static void TellAdmins()
+    {
+        var here = new System.Collections.Generic.HashSet<int>();
+        foreach (var p in Player.AllPlayers)
+        {
+            if (p is not Player player || player.UserInfo == null || player.PlayerController == null) continue;
+            int id = player.UserInfo.Identifier;
+            here.Add(id);
+            bool admin = Access.Allowed(player);
+            if (Told.TryGetValue(id, out bool was) && was == admin) continue;
+            Told[id] = admin;
+            Wire.SendTo(player, new Frame { Kind = (uint)FrameKind.Admin, On = admin });
+        }
+        foreach (var id in System.Linq.Enumerable.ToList(Told.Keys)) if (!here.Contains(id)) Told.Remove(id);
+    }
 
     private static void Received(Player from, Frame frame)
     {

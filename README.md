@@ -51,7 +51,7 @@ Some effects are only for you:
 | [Runeworks](https://github.com/ChatonIsHere/Runeworks) | client and server | required | the Bifrost, the listening cue and the other effects |
 | A [Gemini API key](https://aistudio.google.com/apikey) | server | required | the assistant itself |
 | [TabletUILib](https://github.com/SmoothieBrain/TabletUILib) | client | optional | confirmations, choices and lists on your tablet |
-| [Vosk](https://alphacephei.com/vosk/) and its small English model | client | optional | the "Heimdall" wake word (the hand gesture works without it) |
+| [Vosk](https://alphacephei.com/vosk/) and its small English model | client | optional | the "Heimdall" wake word (the hand gesture works without it); admins can download it from Heimdall's tablet app |
 
 ## Who installs what
 
@@ -63,7 +63,7 @@ Some effects are only for you:
 
 ## The tablet
 
-With [TabletUILib](https://github.com/SmoothieBrain/TabletUILib) on your game, Heimdall uses your tablet for:
+With [TabletUILib](https://github.com/SmoothieBrain/TabletUILib) on your game, Heimdall's tablet app (shown to admins only) is used for:
 
 - **Run or Cancel** on any command not on the `SafeCommands` list, so a misheard "kick" never happens by itself.
 - **Choices**: when a request could mean several things ("give me a handle"), it puts the options on the tablet. Press
@@ -90,9 +90,10 @@ with one lookup costs about 2,000 to 2,500 tokens.
 
 - **Server:** `Heimdall.Server.dll` in `Mods`, with TavernLib. Put a Gemini API key from
   [AI Studio](https://aistudio.google.com/apikey) in `UserData/Heimdall/gemini_key.txt`, or set `GEMINI_API_KEY`.
-- **Admins' games:** `Heimdall.Client.dll` in `Mods`, plus TabletUILib for the tablet. For the wake word, put Vosk
-  in `UserData/Heimdall/vosk`: `libvosk.dll` and the three DLLs beside it from
-  [vosk-win64-0.3.45](https://github.com/alphacep/vosk-api/releases/tag/v0.3.45), and the
+- **Admins' games:** `Heimdall.Client.dll` in `Mods`, plus TabletUILib for the tablet. For the wake word, press
+  **Wake word** in Heimdall's tablet app: it downloads Vosk (56 MB, checked against known hashes) into
+  `UserData/Heimdall/vosk` in the background, then asks you to restart. Or put it there yourself: `libvosk.dll` and the
+  three DLLs beside it from [vosk-win64-0.3.45](https://github.com/alphacep/vosk-api/releases/tag/v0.3.45), and the
   [small English model](https://alphacephei.com/vosk/models) unpacked as `model/`. Without it, the hand still works.
 
 ## Settings

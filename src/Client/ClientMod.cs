@@ -66,6 +66,7 @@ public class ClientMod : MelonMod
         Speaker.Update();
         Cue.Update();
         Lift.Tick();
+        if (_tablet) VoskOnTablet();
         if (!ClientConfig.Enabled || _refused) return;
         var local = Player.Current as Player;
         if (local == null || PlayerController.Current == null)
@@ -228,6 +229,9 @@ public class ClientMod : MelonMod
                 Lift.Begin(f.On, f.Id / 1000f, float.TryParse(f.Text, System.Globalization.NumberStyles.Float,
                     System.Globalization.CultureInfo.InvariantCulture, out float metres) ? metres : 0f);
                 break;
+            case FrameKind.Admin:
+                if (_tablet) AdminOnTablet(f.On);
+                break;
             case FrameKind.Show:
                 var info = (f.Text ?? "").Split('\n').ToList();
                 Core.Log.Msg($"{info[0]}: {string.Join(" / ", info.Skip(1))}");
@@ -253,6 +257,27 @@ public class ClientMod : MelonMod
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void NoteOnTablet(string text) => Tablet.Note(text);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void AdminOnTablet(bool on) => Tablet.Admin(on);
+
+    // While Vosk downloads, the tablet shows its progress; when it's done, a note asks for a restart.
+    private static float _nextVosk;
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void VoskOnTablet()
+    {
+        if (VoskSetup.TakeFinished())
+        {
+            Tablet.Info("Wake word ready", new List<string> { "Vosk is downloaded.", "Restart the game to use the wake word." });
+            Speaker.Chime(up: true);
+        }
+        else if (VoskSetup.Busy && UnityEngine.Time.unscaledTime >= _nextVosk)
+        {
+            _nextVosk = UnityEngine.Time.unscaledTime + 1f;
+            Tablet.Refresh();
+        }
+    }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void ChoiceOnTablet(uint id, string question, List<string> options) => Tablet.Choice(id, question, options);
