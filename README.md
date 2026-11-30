@@ -120,3 +120,7 @@ ask-wav <player> <file.wav>`.
 
 It knows the game's spawn areas, the map's landmarks, the caves by layer and the forest. Add your own by standing
 there and saying "remember this spot as ...". They're kept in `UserData/Heimdall/places.json`.
+
+The build runs on GitHub Actions against [att-stubs](https://github.com/ChatonIsHere/att-stubs), and each push to main is released as `YY.M.N`.
+
+Icon: <a href="https://www.flaticon.com/free-icons/horn" title="horn icons">Horn icons created by Magnific - Flaticon</a>
