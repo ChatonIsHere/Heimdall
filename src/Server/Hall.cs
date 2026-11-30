@@ -74,7 +74,7 @@ internal static class Hall
             }
             entity?.ForcePositionSync();
         }
-        Effects.AfterTeleport(players, scorch: false);
+        Effects.AfterTeleport(players, scorch: false, floor: centre.y);
         var names = string.Join(", ", players.Select(p => p.UserInfo.Username));
         return ($"Took {(names.Length > 0 ? names : "nobody")}{(things.Count > 0 ? $" and {things.Count} other thing(s)" : "")} up the Bifrost.", players);
     }
@@ -110,7 +110,9 @@ internal static class Hall
     // The server's floor and walls, the same as the ones each game draws, for creatures and items.
     private static GameObject Colliders(Vector3 at)
     {
-        var root = new GameObject("Heimdall Bifrost hall");
+        // On "Ground", like the hall each game draws, so things rest on it.
+        int ground = LayerMask.NameToLayer("Ground");
+        var root = new GameObject("Heimdall Bifrost hall") { layer = ground >= 0 ? ground : 0 };
         root.transform.position = at;
         var floor = root.AddComponent<BoxCollider>();
         floor.size = new Vector3(2f * Radius, 0.4f, 2f * Radius);
@@ -119,7 +121,7 @@ internal static class Hall
         for (int i = 0; i < Walls; i++)
         {
             float a = 2f * Mathf.PI * i / Walls;
-            var wall = new GameObject("wall");
+            var wall = new GameObject("wall") { layer = root.layer };
             wall.transform.SetParent(root.transform, false);
             wall.transform.localPosition = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (Radius - 0.2f) + Vector3.up * 1.25f;
             wall.transform.localRotation = Quaternion.Euler(0f, -a * Mathf.Rad2Deg + 90f, 0f);

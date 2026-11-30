@@ -31,10 +31,12 @@ internal static class Effects
     // How long the Bifrost takes to carry someone up, and to lower them at the other end.
     internal const int RiseMs = 1500, LowerMs = 1500;
 
-    internal static void Carry(Player p, bool up) => Wire.SendTo(p, new Frame
+    // floor: lower them onto this height (the Bifrost hall), not wherever they are when the message lands.
+    internal static void Carry(Player p, bool up, float? floor = null) => Wire.SendTo(p, new Frame
     {
         Kind = (uint)FrameKind.Lift, Id = (uint)(up ? RiseMs : LowerMs), On = up,
-        Text = Config.BifrostLift.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        Text = Config.BifrostLift.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            + (floor is { } y ? " " + y.ToString(System.Globalization.CultureInfo.InvariantCulture) : ""),
     });
 
     // Where the beam touched down, the Bifrost's mark stays burnt into the ground for half a minute.
@@ -131,7 +133,7 @@ internal static class Effects
 
     // After it: once each player's game has put them at the other end, the Bifrost comes down there, lowers them out of
     // the sky and burns its mark too.
-    public static async void AfterTeleport(IEnumerable<Player> who, bool scorch = true)
+    public static async void AfterTeleport(IEnumerable<Player> who, bool scorch = true, float? floor = null)
     {
         var waiting = who.Where(p => p != null).Distinct().ToList();
         for (float waited = 0f; waiting.Count > 0 && waited < 8f; waited += 0.1f)
@@ -151,7 +153,7 @@ internal static class Effects
                     bool lift = Config.BifrostLift > 0f;
                     Column(feet, lift ? LowerMs / 1000f + 0.8f : 1.6f);
                     if (scorch) Scorch(feet);
-                    if (lift) Carry(p, up: false);
+                    if (lift) Carry(p, up: false, floor);
                 });
             }
         }

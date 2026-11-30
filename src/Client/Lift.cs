@@ -12,11 +12,13 @@ internal static class Lift
     private static float _start, _seconds, _height;
     private static Vector3 _base, _last;
 
-    public static void Begin(bool up, float seconds, float height)
+    // floor: where to land (the Bifrost hall's floor), else where we are now.
+    public static void Begin(bool up, float seconds, float height, float? floor = null)
     {
         var pc = PlayerController.Current;
         if (pc == null || height <= 0f) return;
         _base = pc.PlayerFeetPosition;
+        if (floor is { } y) _base.y = y + 0.05f;
         _up = up;
         _seconds = Mathf.Max(0.2f, seconds);
         _height = height;

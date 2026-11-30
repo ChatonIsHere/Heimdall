@@ -226,8 +226,10 @@ public class ClientMod : MelonMod
                 else Pick(f.Id, ""); // No tablet: the assistant asks out loud instead.
                 break;
             case FrameKind.Lift:
-                Lift.Begin(f.On, f.Id / 1000f, float.TryParse(f.Text, System.Globalization.NumberStyles.Float,
-                    System.Globalization.CultureInfo.InvariantCulture, out float metres) ? metres : 0f);
+                var lift = (f.Text ?? "").Split(' ');
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                Lift.Begin(f.On, f.Id / 1000f, float.TryParse(lift[0], System.Globalization.NumberStyles.Float, inv, out float metres) ? metres : 0f,
+                    lift.Length > 1 && float.TryParse(lift[1], System.Globalization.NumberStyles.Float, inv, out float floor) ? floor : (float?)null);
                 break;
             case FrameKind.Admin:
                 if (_tablet) AdminOnTablet(f.On);
