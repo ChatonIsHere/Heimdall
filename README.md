@@ -44,6 +44,17 @@ Some effects are only for you:
   forgotten.
 - "Show me the places" puts a beam of light over each place within 500 m for 15 s.
 
+## Dependencies
+
+| Dependency | Where | | What for |
+| --- | --- | --- | --- |
+| [MelonLoader](https://github.com/LavaGang/MelonLoader) 0.7 | client and server | required | loading the mod |
+| [TavernLib](https://github.com/ModdingTavern/TavernLib) | server | required | admin roles from `users.json`; without it nobody can use Heimdall |
+| [Runeworks](https://github.com/ChatonIsHere/Runeworks) | client and server | required | the Bifrost, the listening cue and the other effects |
+| A [Gemini API key](https://aistudio.google.com/apikey) | server | required | the assistant itself |
+| [TabletUILib](https://github.com/SmoothieBrain/TabletUILib) | client | optional | confirmations, choices and lists on your tablet |
+| [Vosk](https://alphacephei.com/vosk/) and its small English model | client | optional | the "Heimdall" wake word (the hand gesture works without it) |
+
 ## Who installs what
 
 - **The server** runs Heimdall.Server and Runeworks.Server.
