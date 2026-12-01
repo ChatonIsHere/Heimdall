@@ -12,7 +12,7 @@ namespace Heimdall;
 // comes from the docs' bot index, cached in UserData/Heimdall/docs for a week. A word match stands in if search fails.
 internal static class Docs
 {
-    private const string Site = "https://townshiptale.dev";
+    private const string Site = "https://docs.townshiptale.dev";
     private const int MaxChars = 1200, MaxResults = 3;
 
     private sealed class Section

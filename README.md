@@ -99,7 +99,7 @@ version changes the default; delete the line to get the new default.
 
 Gemini's Live API bills the whole setup and conversation on every turn, with no caching, and the free tier allows
 65,000 tokens a minute. So the prompt stays small (about 1,500 tokens). Items, console commands and game knowledge
-are looked up when needed. Game knowledge comes from [TavernDocs](https://townshiptale.dev), whose index is kept
+are looked up when needed. Game knowledge comes from [TavernDocs](https://docs.townshiptale.dev), whose index is kept
 in `UserData/Heimdall/docs`. Old turns are dropped once the history passes `HistoryTokens` twice over. A question
 with one lookup costs about 2,000 to 2,500 tokens.
 
