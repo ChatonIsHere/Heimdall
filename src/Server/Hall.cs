@@ -8,24 +8,26 @@ using UnityEngine;
 
 namespace Heimdall;
 
-// "The Bifrost": a hall of rainbow glass high over the town, a temporary place for admins. Opening it on a player takes
-// everyone and everything near them up to it; once nobody has been in it for a while, it's taken away. Every game draws
-// it (a placed Runeworks effect) and the server has its own floor and walls, so creatures and items stay on it too.
+// "The Bifrost": a long bridge of rainbow glass high over the town, a temporary place for admins. Opening it on a player
+// takes everyone and everything near them up to it; once nobody has been on it for a while, it's taken away. Every game
+// draws it (a placed Runeworks effect) and the server has its own floor and walls, so creatures and items stay on it too.
 internal static class Hall
 {
     private const string Key = "heimdall:bifrost";
     // How long it stays with nobody in it, and at least how long it stays after opening (arrivals take a moment).
     private const float EmptySeconds = 20f, OpenSeconds = 45f;
-    // The radius of Runeworks' bifrost-hall at its normal size; wall pieces round it.
-    public const float Radius = 9f;
-    private const int Walls = 32;
+    // Runeworks' bifrost-bridge at its normal size, running north and south (yaw 0).
+    private const float HalfWidth = 4f, HalfLength = 60f, WallHeight = 2.5f;
     private static float _openedAt, _emptySince = -1f, _nextCheck;
     private static GameObject _floor;
     private static readonly Collider[] Found = new Collider[256];
 
     public static Vector3? Centre { get; private set; }
 
-    // A hall left over from before a restart is gone.
+    // Where each player was (by user id) when the Bifrost last took them up, to send them back.
+    public static readonly Dictionary<int, Vector3> Before = new();
+
+    // A bridge left over from before a restart is gone.
     public static void Start() => Fx.Unplace(Key);
 
     // Opens it (if it isn't) and returns where its floor is.
@@ -33,7 +35,8 @@ internal static class Hall
     {
         if (Centre is { } open) return open;
         var at = Above();
-        Fx.Place(Key, "bifrost-hall", at);
+        _where = at;
+        Fx.Place(Key, "bifrost-bridge", at);
         _floor = Colliders(at);
         Centre = at;
         _openedAt = Time.realtimeSinceStartup;
@@ -51,17 +54,20 @@ internal static class Hall
         var centre = Open();
         var here = pc.PlayerFeetPosition;
         float radius = Config.BifrostRadius;
-        bool lift = Config.BifrostLift > 0f;
-        Effects.Column(here, (Effects.RiseMs + Effects.LowerMs) / 1000f + 1f, radius / 2f);
+        bool lift = Config.BifrostLift > 0f && !IsOn(here);
+        Effects.Column(here, (Effects.BuildMs + Effects.RiseMs) / 1000f + 1f, radius / 2f);
         Effects.Scorch(here, radius / 2f);
-        // Players are read now, on the ground, and carried up the column; the rest follow when they go.
+        // Players are read now and float up off the ground, then appear on the bridge; the rest follow when they go.
         var players = Player.AllPlayers.OfType<Player>().Where(p => p.PlayerController != null && Inside(p.PlayerController.PlayerFeetPosition, here, radius)).ToList();
+        foreach (var p in players) Before[p.UserInfo.Identifier] = p.PlayerController.PlayerFeetPosition + Vector3.up * 0.2f;
         Effects.Leave(players);
+        // The column first, then up off the ground a second later.
+        await Task.Delay(Effects.BuildMs);
         if (lift) foreach (var p in players) Effects.Carry(p, up: true);
         await Task.Delay(lift ? Effects.RiseMs + 100 : 500);
         var things = Things(here, radius);
         foreach (var p in players)
-            if (p.PlayerController != null) p.PlayerController.ForceTeleportTo(centre + Flat(p.PlayerController.PlayerFeetPosition - here) + Vector3.up);
+            if (p.PlayerController != null) p.PlayerController.ForceTeleportTo(centre + OnBridge(p.PlayerController.PlayerFeetPosition - here) + Vector3.up);
         foreach (var (root, body, entity, offset) in things)
         {
             if (root == null) continue;
@@ -74,20 +80,68 @@ internal static class Hall
             }
             entity?.ForcePositionSync();
         }
-        Effects.AfterTeleport(players, scorch: false, floor: centre.y);
+        Effects.AfterTeleport(players);
+        // Their games can aim from up here to go down.
+        foreach (var p in players)
+            Wire.SendTo(p, new Frame { Kind = (uint)FrameKind.Bridge, On = true, Text = centre.y.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) });
         var names = string.Join(", ", players.Select(p => p.UserInfo.Username));
-        return ($"Took {(names.Length > 0 ? names : "nobody")}{(things.Count > 0 ? $" and {things.Count} other thing(s)" : "")} up the Bifrost.", players);
+        return ($"Took {(names.Length > 0 ? names : "nobody")}{(things.Count > 0 ? $" and {things.Count} other thing(s)" : "")} up to the Bifrost bridge.", players);
     }
+
+    // From the bridge, pointed and pulled the trigger: everyone on the bridge near them goes, each keeping their place,
+    // down to that spot ("x y z"), or each back to where the Bifrost took them from ("back"). Players only: things
+    // would drop through ground the server hasn't loaded.
+    public static async void Down(Player p, string text)
+    {
+        var pc = p.PlayerController;
+        if (pc == null || !IsOn(pc.PlayerFeetPosition)) return;
+        var here = pc.PlayerFeetPosition;
+        var group = Player.AllPlayers.OfType<Player>()
+            .Where(q => q.PlayerController != null && IsOn(q.PlayerController.PlayerFeetPosition) && Inside(q.PlayerController.PlayerFeetPosition, here, Config.BifrostRadius))
+            .ToList();
+        var to = new Dictionary<Player, Vector3>();
+        if (text == "back")
+        {
+            foreach (var q in group)
+                if (Before.TryGetValue(q.UserInfo.Identifier, out var from)) to[q] = from;
+        }
+        else
+        {
+            var parts = (text ?? "").Split(' ');
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            if (parts.Length != 3 || !float.TryParse(parts[0], System.Globalization.NumberStyles.Float, inv, out float x)
+                || !float.TryParse(parts[1], System.Globalization.NumberStyles.Float, inv, out float y)
+                || !float.TryParse(parts[2], System.Globalization.NumberStyles.Float, inv, out float z)) return;
+            var spot = new Vector3(x, y + 0.2f, z);
+            foreach (var q in group) to[q] = spot + Vector3.ClampMagnitude(Vector3.ProjectOnPlane(q.PlayerController.PlayerFeetPosition - here, Vector3.up), Config.BifrostRadius);
+        }
+        if (to.Count == 0) return;
+        Core.Log.Msg($"{p.UserInfo.Username} took {string.Join(", ", to.Keys.Select(q => q.UserInfo.Username))} down the Bifrost{(text == "back" ? " back where they were" : "")}.");
+        var going = to.Keys.ToList();
+        Spawned.Moved(p, going);
+        await Effects.BeforeTeleport(going, q => to.TryGetValue(q, out var d) ? d : null);
+        foreach (var kv in to)
+            if (kv.Key.PlayerController != null) kv.Key.PlayerController.ForceTeleportTo(kv.Value);
+    }
+
+    // On the open bridge (or just off its edges).
+    public static bool IsOn(Vector3 feet) => Centre is { } c && OnIt(feet, c);
 
     public static bool IsHall(Vector3? at) => at != null && Centre != null && (at.Value - Centre.Value).sqrMagnitude < 1f;
 
-    // Every couple of seconds: closes it once it's been empty long enough.
+    // Every couple of seconds: closes it once it's been empty long enough, or, while it's closed, puts anyone found where
+    // it was (they left on it and came back) down on the ground.
     public static void Tick()
     {
-        if (Centre is not { } c || Time.realtimeSinceStartup < _nextCheck) return;
+        if (Time.realtimeSinceStartup < _nextCheck) return;
         _nextCheck = Time.realtimeSinceStartup + 2f;
+        if (Centre is not { } c)
+        {
+            Stranded();
+            return;
+        }
         float now = Time.realtimeSinceStartup;
-        bool someone = Player.AllPlayers.OfType<Player>().Any(p => p?.PlayerController != null && Inside(p.PlayerController.PlayerFeetPosition, c, Radius + 3f, 15f));
+        bool someone = Player.AllPlayers.OfType<Player>().Any(p => p?.PlayerController != null && OnIt(p.PlayerController.PlayerFeetPosition, c));
         if (someone || now - _openedAt < OpenSeconds)
         {
             _emptySince = -1f;
@@ -107,26 +161,41 @@ internal static class Hall
         Core.Log.Msg($"The Bifrost closed: {why}.");
     }
 
+    private static Vector3? _where;
+
+    private static void Stranded()
+    {
+        if (!Player.AllPlayers.OfType<Player>().Any(p => p?.PlayerController != null)) return;
+        _where ??= Above();
+        foreach (var p in Player.AllPlayers.OfType<Player>())
+        {
+            var pc = p?.PlayerController;
+            if (pc == null || !OnIt(pc.PlayerFeetPosition, _where.Value)) continue;
+            var feet = pc.PlayerFeetPosition;
+            float y = Spot.Ground(feet - Vector3.up * 20f, out float g) ? g : feet.y - Config.BifrostHeight;
+            pc.ForceTeleportTo(new Vector3(feet.x, y + 0.5f, feet.z));
+            Core.Log.Msg($"Put {p.UserInfo.Username} down from where the Bifrost was.");
+        }
+    }
+
     // The server's floor and walls, the same as the ones each game draws, for creatures and items.
     private static GameObject Colliders(Vector3 at)
     {
-        // On "Ground", like the hall each game draws, so things rest on it.
+        // On "Ground", like the bridge each game draws, so things rest on it.
         int ground = LayerMask.NameToLayer("Ground");
-        var root = new GameObject("Heimdall Bifrost hall") { layer = ground >= 0 ? ground : 0 };
+        var root = new GameObject("Heimdall Bifrost bridge") { layer = ground >= 0 ? ground : 0 };
         root.transform.position = at;
-        var floor = root.AddComponent<BoxCollider>();
-        floor.size = new Vector3(2f * Radius, 0.4f, 2f * Radius);
-        floor.center = new Vector3(0f, -0.2f, 0f);
-        float width = 2f * Radius * Mathf.Sin(Mathf.PI / Walls) * 1.1f;
-        for (int i = 0; i < Walls; i++)
+        void Box(Vector3 centre, Vector3 size)
         {
-            float a = 2f * Mathf.PI * i / Walls;
-            var wall = new GameObject("wall") { layer = root.layer };
-            wall.transform.SetParent(root.transform, false);
-            wall.transform.localPosition = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (Radius - 0.2f) + Vector3.up * 1.25f;
-            wall.transform.localRotation = Quaternion.Euler(0f, -a * Mathf.Rad2Deg + 90f, 0f);
-            wall.AddComponent<BoxCollider>().size = new Vector3(width, 2.5f, 0.3f);
+            var box = root.AddComponent<BoxCollider>();
+            box.center = centre;
+            box.size = size;
         }
+        Box(new Vector3(0f, -0.2f, 0f), new Vector3(2f * HalfWidth, 0.4f, 2f * HalfLength));
+        Box(new Vector3(-HalfWidth + 0.15f, WallHeight / 2f, 0f), new Vector3(0.3f, WallHeight, 2f * HalfLength));
+        Box(new Vector3(HalfWidth - 0.15f, WallHeight / 2f, 0f), new Vector3(0.3f, WallHeight, 2f * HalfLength));
+        Box(new Vector3(0f, WallHeight / 2f, -HalfLength + 0.15f), new Vector3(2f * HalfWidth, WallHeight, 0.3f));
+        Box(new Vector3(0f, WallHeight / 2f, HalfLength - 0.15f), new Vector3(2f * HalfWidth, WallHeight, 0.3f));
         return root;
     }
 
@@ -145,7 +214,7 @@ internal static class Hall
             if (agent != null)
             {
                 var t = agent.Rigidbody != null ? agent.Rigidbody.transform : agent.transform;
-                if (Inside(t.position, centre, radius) && seen.Add(t)) list.Add((t, agent.Rigidbody, agent.GetComponentInParent<NetworkEntity>(), Flat(t.position - centre)));
+                if (Inside(t.position, centre, radius) && seen.Add(t)) list.Add((t, agent.Rigidbody, agent.GetComponentInParent<NetworkEntity>(), OnBridge(t.position - centre)));
                 continue;
             }
             var body = c.attachedRigidbody;
@@ -154,7 +223,7 @@ internal static class Hall
             var top = pickup?.CraftingPart?.GetTopLevel()?.Pickup ?? pickup;
             if (top == null || top.Entity == null || top.IsInteractedWith || top.IsDocked || top.Rigidbody == null) continue;
             if (Inside(top.transform.position, centre, radius) && seen.Add(top.transform))
-                list.Add((top.transform, top.Rigidbody, top.Entity, Flat(top.transform.position - centre)));
+                list.Add((top.transform, top.Rigidbody, top.Entity, OnBridge(top.transform.position - centre)));
         }
         return list;
     }
@@ -162,8 +231,13 @@ internal static class Hall
     private static bool Inside(Vector3 p, Vector3 centre, float radius, float height = 4f) =>
         Mathf.Abs(p.y - centre.y) <= height && new Vector2(p.x - centre.x, p.z - centre.z).sqrMagnitude <= radius * radius;
 
-    // Sideways only, and kept inside the hall's walls.
-    private static Vector3 Flat(Vector3 d) => Vector3.ClampMagnitude(new Vector3(d.x, 0f, d.z), Radius - 1.5f);
+    // Sideways only, and kept inside the bridge's walls.
+    private static Vector3 OnBridge(Vector3 d) =>
+        new(Mathf.Clamp(d.x, 1f - HalfWidth, HalfWidth - 1f), 0f, Mathf.Clamp(d.z, 2f - HalfLength, HalfLength - 2f));
+
+    // On the bridge, or just off its edges (falling off counts as gone once they're well below it).
+    private static bool OnIt(Vector3 p, Vector3 c) =>
+        Mathf.Abs(p.y - c.y) <= 15f && Mathf.Abs(p.x - c.x) <= HalfWidth + 3f && Mathf.Abs(p.z - c.z) <= HalfLength + 3f;
 
     // Over the town (the first spawn area named for one, else the first spawn area), BifrostHeight above the ground.
     private static Vector3 Above()

@@ -8,20 +8,35 @@ namespace Heimdall;
 
 internal static class ClientConfig
 {
-    private static MelonPreferences_Entry<bool> _enabled, _chimes, _cue;
+    private static MelonPreferences_Entry<bool> _enabled, _chimes, _cue, _buzz, _selfBifrost;
     private static MelonPreferences_Entry<float> _reach, _volume;
-    private static MelonPreferences_Entry<string> _microphone, _speaker, _key;
+    private static MelonPreferences_Entry<string> _microphone, _speaker, _key, _talkButton;
     private static MelonPreferences_Entry<int> _speechLevel;
     private static MelonPreferences_Entry<bool> _wakeWord, _wakeLog, _gesture;
-    private static MelonPreferences_Entry<string> _wakeWords, _wakeSpellings;
+    private static MelonPreferences_Entry<string> _wakeWords, _wakeSpellings, _wakeLearned;
 
     public static bool Enabled => _enabled.Value;
     public static bool Chimes => _chimes.Value;
     public static bool Cue => _cue.Value;
+    public static bool Buzz => _buzz.Value;
+    public static bool SelfBifrost => _selfBifrost.Value;
     // How close (metres) an empty hand must come to the mouth, where food is eaten.
     public static float Reach => Mathf.Clamp(_reach.Value, 0.02f, 0.3f);
     public static float Volume => Mathf.Clamp01(_volume.Value);
     public static string Microphone => _microphone.Value.Trim();
+    public static string TalkButton => _talkButton.Value.Trim();
+
+    public static void SetSpeaker(string name)
+    {
+        _speaker.Value = name ?? "";
+        MelonPreferences.Save();
+    }
+
+    public static void SetMicrophone(string name)
+    {
+        _microphone.Value = name ?? "";
+        MelonPreferences.Save();
+    }
     public static string Speaker => _speaker.Value.Trim();
     // How loud (of 32767) a 50 ms stretch has to be to count as speech; quieter questions aren't sent.
     public static int SpeechLevel => Math.Max(1, _speechLevel.Value);
@@ -32,6 +47,15 @@ internal static class ClientConfig
     public static string[] WakeWords => List(_wakeWords.Value);
     // Other ways the recogniser writes the wake word for different voices, matched word for word.
     public static HashSet<string> WakeSpellings => new(List(_wakeSpellings.Value).Select(s => s.ToLowerInvariant()));
+    public static HashSet<string> WakeLearned => new(List(_wakeLearned.Value).Select(s => s.ToLowerInvariant()));
+
+    // Saves a spelling the listener learnt from this voice (it counts when said on its own).
+    public static void AddLearned(string spelling)
+    {
+        if (WakeLearned.Contains(spelling)) return;
+        _wakeLearned.Value = string.Join(", ", WakeLearned.Append(spelling));
+        MelonPreferences.Save();
+    }
 
     private static string[] List(string s) =>
         (s ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).Where(x => x.Length > 0).ToArray();
@@ -44,17 +68,21 @@ internal static class ClientConfig
         _enabled = c.CreateEntry("Enabled", true, description: "Listen when an empty hand is held to the mouth.");
         _reach = c.CreateEntry("Reach", 0.08f, description: "How close (metres) the hand must come to the mouth.");
         _microphone = c.CreateEntry("Microphone", "", description: "Microphone name; empty uses the voice chat one, or the default.");
-        _speaker = c.CreateEntry("Speaker", "", description: "Playback device for replies; empty uses the Windows default.");
+        _speaker = c.CreateEntry("Speaker", "", description: "Playback device for replies; empty uses the Windows default, which the game plays on too.");
         _speechLevel = c.CreateEntry("SpeechLevel", 300, description: "How loud speech must be to send a question (talking is ~400+, a quiet room ~50).");
         _volume = c.CreateEntry("Volume", 1f, description: "Reply volume, 0 to 1.");
         _chimes = c.CreateEntry("Chimes", true, description: "A chime when it starts and stops listening.");
-        _cue = c.CreateEntry("Cue", true, description: "A small rune circle over your left hand while it listens, until the answer starts (only you see it).");
+        _selfBifrost = c.CreateEntry("SelfBifrost", true, description: "Experimental, admins: arms up in a V, hold, then clap above your head to open the Bifrost; on the bridge, point and pull the trigger to go down.");
+        _buzz = c.CreateEntry("Buzz", true, description: "A short buzz in both controllers when it starts listening.");
+        _cue = c.CreateEntry("Cue", false, description: "A small rune circle over your left hand while it listens, until the answer starts (only you see it).");
         _gesture = c.CreateEntry("Gesture", false, description: "Also start a question by holding an empty hand to the mouth (or the Key). Off: the wake word only.");
         _wakeWord = c.CreateEntry("WakeWord", true, description: "Listen for the wake word all the time (on this PC only; needs Vosk in UserData/Heimdall/vosk).");
         _wakeWords = c.CreateEntry("WakeWords", "Heimdall", description: "Wake words, matched by how they sound.");
         _wakeSpellings = c.CreateEntry("WakeSpellings", "haim doll, heim dall, heim doll, him dull, hime dull, hindle, i'm doll, hey m doll, high m doll",
             description: "Other ways the recogniser writes the wake word in different voices, matched word for word.");
+        _wakeLearned = c.CreateEntry("WakeLearned", "", description: "Spellings the listener learnt from your voice (a short miss just before a hit, twice). They count when said on their own; delete any that misfire.");
         _wakeLog = c.CreateEntry("WakeLog", false, description: "Log what the wake word listener hears (stays on this PC), to tune the spellings.");
+        _talkButton = c.CreateEntry("TalkButton", "DoubleTap", description: "DoubleTap: double-press the toggle-grab button (Index: trackpad; Touch: trigger) on an empty hand to ask, like saying the name. Off: no button.");
         _key = c.CreateEntry("Key", "None", description: "Hold this key to talk, for flat screen (a Unity KeyCode such as V).");
     }
 }

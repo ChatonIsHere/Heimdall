@@ -10,6 +10,8 @@
     <Compile Include="src\Server\**\*.cs" />
     <!-- Required at run time: the teleport and kill effects. Put Runeworks.Server.dll from its releases in lib/. -->
     <Reference Include="Runeworks.Server" HintPath="lib\Runeworks.Server.dll" Private="false" />
+    <!-- The names players and the wiki use for items and materials. -->
+    <EmbeddedResource Include="src\Server\names.json" LogicalName="Heimdall.names.json" />
   </ItemGroup>
 
 </Project>

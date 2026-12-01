@@ -18,26 +18,34 @@ internal static class Items
         .Where(p => p != null && p.CanBeSpawnedThroughCommand && p.GetComponentInChildren<Pickup>(true) != null)
         .OrderBy(p => p.name).ToList();
 
+    private static List<NetworkPrefab> _creatures;
+
+    // Creatures that can be spawned through commands: anything with an AI.
+    public static List<NetworkPrefab> Creatures => _creatures ??= PrefabManager.AllPrefabs
+        .Where(p => p != null && p.CanBeSpawnedThroughCommand && p.GetComponentInChildren<Alta.Intelligence.Agent>(true) != null)
+        .OrderBy(p => p.name).ToList();
+
     // Materials worth offering: not the training metals or the ones the game marks unused.
     public static List<PhysicalMaterial> Materials => HashedGeneralValue<PhysicalMaterial>.All
         .Where(m => m != null && !m.name.StartsWith("Training") && m.name != "Redwood Gotera Core Material"
                     && m.name is not ("Aluminium" or "Brass" or "Tin"))
         .OrderBy(m => m.name).ToList();
 
-    public static string MaterialText => string.Join(", ", Materials.Select(m => m.name));
+    // With the names players use where they differ: "Evinon Steel Alloy (Valyum)".
+    public static string MaterialText => string.Join(", ", Materials.Select(m => Names.WikiName(m.name) is { } w ? $"{m.name} ({w})" : m.name));
 
-    public static NetworkPrefab Exact(string name)
+    public static NetworkPrefab Exact(string name, List<NetworkPrefab> pool = null)
     {
         var key = Squash(name);
-        return All.FirstOrDefault(p => Squash(p.name) == key);
+        return (pool ?? All).FirstOrDefault(p => Squash(p.name) == key);
     }
 
     // The closest items by shared words (singular, ignoring case and "the"), best first.
-    public static List<(NetworkPrefab prefab, double score)> Ranked(string name, int count = 12)
+    public static List<(NetworkPrefab prefab, double score)> Ranked(string name, int count = 12, List<NetworkPrefab> pool = null)
     {
         var want = Words(name);
         if (want.Count == 0) return new List<(NetworkPrefab, double)>();
-        return All.Select(p => (p, score: Score(want, Words(p.name))))
+        return (pool ?? All).Select(p => (p, score: Score(want, Words(p.name))))
             .Where(x => x.score > 0)
             .OrderByDescending(x => x.score).ThenBy(x => x.p.name.Length)
             .Take(count).ToList();
@@ -78,10 +86,13 @@ internal static class Items
     // A material named at the start of an item name ("Gold Short Sword Blade"): the material and the rest.
     public static PhysicalMaterial SplitMaterial(ref string name)
     {
-        foreach (var m in Materials.OrderByDescending(m => m.name.Length))
+        var said = Materials.Select(m => (said: m.name, material: m.name)).Concat(Names.MaterialNames());
+        foreach (var (word, material) in said.OrderByDescending(x => x.said.Length))
         {
-            if (!name.StartsWith(m.name + " ", StringComparison.OrdinalIgnoreCase)) continue;
-            name = name.Substring(m.name.Length + 1).Trim();
+            if (!name.StartsWith(word + " ", StringComparison.OrdinalIgnoreCase)) continue;
+            var m = Materials.FirstOrDefault(x => x.name == material);
+            if (m == null) continue;
+            name = name.Substring(word.Length + 1).Trim();
             return m;
         }
         return null;
@@ -90,6 +101,7 @@ internal static class Items
     public static PhysicalMaterial Material(string name)
     {
         if (string.IsNullOrWhiteSpace(name)) return null;
+        if (Names.Material(name) is { } wiki && Materials.FirstOrDefault(m => m.name == wiki) is { } known) return known;
         var key = Squash(name);
         return Materials.FirstOrDefault(m => Squash(m.name) == key)
             ?? Materials.FirstOrDefault(m => Squash(m.name).StartsWith(key) || key.StartsWith(Squash(m.name)));
@@ -122,10 +134,16 @@ internal static class Items
 
     private static readonly HashSet<string> Skip = new() { "the", "a", "an", "of", "some", "me", "my" };
 
-    private static List<string> Words(string s) => (s ?? "").ToLowerInvariant()
-        .Split(new[] { ' ', '-', '_', '\'' }, StringSplitOptions.RemoveEmptyEntries)
-        .Select(w => new string(w.Where(char.IsLetterOrDigit).ToArray()))
-        .Where(w => w.Length > 0 && !Skip.Contains(w))
-        .Select(w => w.Length > 3 && w.EndsWith("s") && !w.EndsWith("ss") ? w.Substring(0, w.Length - 1) : w)
-        .ToList();
+    private static List<string> Words(string s)
+    {
+        var words = (s ?? "").ToLowerInvariant()
+            .Split(new[] { ' ', '-', '_', '\'' }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(w => new string(w.Where(char.IsLetterOrDigit).ToArray()))
+            .Where(w => w.Length > 0 && !Skip.Contains(w))
+            .Select(w => w.Length > 3 && w.EndsWith("s") && !w.EndsWith("ss") ? w.Substring(0, w.Length - 1) : w)
+            .ToList();
+        // Metal handles are the game's "Cool" ones ("coal" is how speech often hears it).
+        if (words.Contains("handle")) words = words.Select(w => w is "metal" or "coal" ? "cool" : w).ToList();
+        return words;
+    }
 }

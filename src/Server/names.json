@@ -1,0 +1,1835 @@
+{
+  "materials": [
+    {
+      "wiki": "Valyan",
+      "say": [
+        "valyan",
+        "valyum"
+      ],
+      "internal": "Evinon Steel Alloy",
+      "source": "https://townshiptale.wiki.gg/wiki/Metal",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Viridium",
+      "say": [
+        "viridium"
+      ],
+      "internal": "Orchi Alloy",
+      "source": "https://townshiptale.wiki.gg/wiki/Metal",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Electrum",
+      "say": [
+        "electrum"
+      ],
+      "internal": "White Gold Alloy",
+      "source": "https://townshiptale.wiki.gg/wiki/Metal",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Palladium",
+      "say": [
+        "palladium"
+      ],
+      "internal": "Carsi Alloy",
+      "source": "https://townshiptale.wiki.gg/wiki/Metal",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Tan Leather",
+      "say": [
+        "tan leather"
+      ],
+      "internal": "Dais Leather",
+      "source": "https://townshiptale.wiki.gg/wiki/Leather_Roll",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Brown Leather",
+      "say": [
+        "brown leather",
+        "red dais leather"
+      ],
+      "internal": "Dais Red Leather",
+      "source": "https://townshiptale.wiki.gg/wiki/Leather_Roll",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Green Leather",
+      "say": [
+        "green leather",
+        "wyrm leather"
+      ],
+      "internal": "Wyrm Face Leather",
+      "source": "https://townshiptale.wiki.gg/wiki/Leather_Roll",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Gray Leather",
+      "say": [
+        "gray leather",
+        "grey leather"
+      ],
+      "internal": "Unknown Leather",
+      "source": "https://townshiptale.wiki.gg/wiki/Leather_Roll",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Cloth",
+      "say": [
+        "cloth"
+      ],
+      "internal": "Canvas",
+      "source": "https://townshiptale.wiki.gg/wiki/Cloth",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Dried Grass",
+      "say": [
+        "grass",
+        "dried grass"
+      ],
+      "internal": "Straw",
+      "source": "https://townshiptale.wiki.gg/wiki/Dried_Grass",
+      "confidence": "medium"
+    }
+  ],
+  "items": [
+    {
+      "wiki": "Valyan Ingot",
+      "say": [
+        "valyan ingot",
+        "valyum ingot",
+        "valyan bar"
+      ],
+      "internal": [
+        "Evinon Steel Ingot"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Metal",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Viridium Ingot",
+      "say": [
+        "viridium ingot",
+        "viridium bar"
+      ],
+      "internal": [
+        "Orchi Ingot"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Metal",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Electrum Ingot",
+      "say": [
+        "electrum ingot",
+        "electrum bar"
+      ],
+      "internal": [
+        "White Gold Ingot"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Metal",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Palladium Ingot",
+      "say": [
+        "palladium ingot",
+        "palladium bar"
+      ],
+      "internal": [
+        "Carsi Ingot"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Metal",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Metal Handle",
+      "say": [
+        "metal handle",
+        "iron handle"
+      ],
+      "internal": [
+        "Handle Short Cool",
+        "Handle Medium Cool",
+        "Handle Large Cool"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Handle",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Hand-And-A-Half, Fancy Iron Handle",
+      "say": [
+        "medium metal handle",
+        "hand and a half metal handle",
+        "medium iron handle"
+      ],
+      "internal": [
+        "Handle Medium Cool"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Handle",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Long, Fancy Iron Handle",
+      "say": [
+        "long metal handle",
+        "large metal handle",
+        "two handed metal handle",
+        "long iron handle"
+      ],
+      "internal": [
+        "Handle Large Cool"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Handle",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Short, Fancy Iron Handle",
+      "say": [
+        "short metal handle",
+        "small metal handle",
+        "short iron handle"
+      ],
+      "internal": [
+        "Handle Short Cool"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Handle",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Short, Spiked Pommel Iron Handle",
+      "say": [
+        "spiked metal handle",
+        "spiked pommel handle",
+        "spiked iron handle"
+      ],
+      "internal": [
+        "Handle Short Pointy End"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Handle",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Curved, Fancy Iron Handle",
+      "say": [
+        "curved metal handle",
+        "thick metal handle",
+        "curved iron handle"
+      ],
+      "internal": [
+        "Handle Medium Curved"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Handle",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Small, Normal Iron Handle",
+      "say": [
+        "plain metal handle",
+        "two sided metal handle",
+        "normal iron handle"
+      ],
+      "internal": [
+        "Handle Short C Curve"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Handle",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Iron Knuckle",
+      "say": [
+        "iron knuckle",
+        "metal knuckle",
+        "metal fist"
+      ],
+      "internal": [
+        "Handle Fist"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Handle",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Round Handle",
+      "say": [
+        "round handle",
+        "wooden fist handle"
+      ],
+      "internal": [
+        "Handle Round Fist"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Carpentry",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Slim Rod",
+      "say": [
+        "slim rod"
+      ],
+      "internal": [
+        "Rod Slim 40cm"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Carpentry",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Branch Handle",
+      "say": [
+        "branch handle",
+        "long branch handle"
+      ],
+      "internal": [
+        "Handle Large Branch"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Carpentry",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Bow Handle",
+      "say": [
+        "unstrung bow",
+        "bow handle"
+      ],
+      "internal": [
+        "Handle Bow"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Carpentry",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Tonfa",
+      "say": [
+        "tonfa",
+        "tonfa handle"
+      ],
+      "internal": [
+        "Handle Tonfa"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Carpentry",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Training Sword",
+      "say": [
+        "training sword",
+        "practice sword",
+        "wooden sword"
+      ],
+      "internal": [
+        "Wooden Short Sword"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Carpentry",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Spiked Club",
+      "say": [
+        "spiked club",
+        "wooden club"
+      ],
+      "internal": [
+        "Large Spiked Wooden Club"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Carpentry",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Shield Handle",
+      "say": [
+        "shield handle"
+      ],
+      "internal": [
+        "Shield Core Handle"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Carpentry",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Fancy Shield Middle",
+      "say": [
+        "fancy shield middle"
+      ],
+      "internal": [
+        "Shield Core Bent Middle"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Carpentry",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Plain Shield Middle",
+      "say": [
+        "plain shield middle"
+      ],
+      "internal": [
+        "Shield Core Circle Middle"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Carpentry",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Plain Shield Middle with notches",
+      "say": [
+        "notched shield middle",
+        "shield middle with notches"
+      ],
+      "internal": [
+        "Shield Core Holed Middle"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Carpentry",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Shield Round Side",
+      "say": [
+        "round shield side"
+      ],
+      "internal": [
+        "Shield Part Half Circle"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Carpentry",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Shield Round Side with notches",
+      "say": [
+        "notched round shield side"
+      ],
+      "internal": [
+        "Shield Part Half Circle Hole"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Carpentry",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Shield Flat Side with notch",
+      "say": [
+        "notched flat shield side"
+      ],
+      "internal": [
+        "Shield Part Half Hole"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Carpentry",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Shield Flat Side",
+      "say": [
+        "flat shield side"
+      ],
+      "internal": [
+        "Shield Part Half Point 01"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Carpentry",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Bowl",
+      "say": [
+        "bowl"
+      ],
+      "internal": [
+        "Wooden Bowl"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Bowl",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Ladle",
+      "say": [
+        "ladle"
+      ],
+      "internal": [
+        "Wooden Ladle"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Ladle",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Dice",
+      "say": [
+        "dice",
+        "die"
+      ],
+      "internal": [
+        "Wooden Dice"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Dice",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Katana Handle",
+      "say": [
+        "katana handle"
+      ],
+      "internal": [
+        "Hebios Handle Katana"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Hebios_Handle",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Wakizashi Handle",
+      "say": [
+        "wakizashi handle"
+      ],
+      "internal": [
+        "Hebios Handle Wakizashi"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Hebios_Handle",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Naginata Handle",
+      "say": [
+        "naginata handle"
+      ],
+      "internal": [
+        "Hebios Handle Naginata"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Hebios_Handle",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Kunai Handle",
+      "say": [
+        "kunai handle"
+      ],
+      "internal": [
+        "Hebios Handle Kunai"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Hebios_Handle",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Katana Blade",
+      "say": [
+        "katana blade"
+      ],
+      "internal": [
+        "Metal Hebios Katana Blade",
+        "Hebios Katana Blade Part Full"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Mould_Crafting",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Naginata Blade",
+      "say": [
+        "naginata blade"
+      ],
+      "internal": [
+        "Metal Hebios Naginata Blade",
+        "Hebios Naginata Blade Part Full"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Mould_Crafting",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Wakizashi Blade",
+      "say": [
+        "wakizashi blade"
+      ],
+      "internal": [
+        "Metal Hebios Wakizashi Blade"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Mould_Crafting",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Sai Blade",
+      "say": [
+        "sai blade"
+      ],
+      "internal": [
+        "Metal Hebios Sai Blade"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Mould_Crafting",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Broken Katana Pieces",
+      "say": [
+        "broken katana",
+        "katana pieces"
+      ],
+      "internal": [
+        "Hebios Katana Blade Part 01",
+        "Hebios Katana Blade Part 02"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Mould_Crafting",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Broken Naginata Pieces",
+      "say": [
+        "broken naginata",
+        "naginata pieces"
+      ],
+      "internal": [
+        "Hebios Naginata Blade Part 01",
+        "Hebios Naginata Blade Part 02"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Mould_Crafting",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Broken Wakizashi Pieces",
+      "say": [
+        "broken wakizashi",
+        "wakizashi pieces"
+      ],
+      "internal": [
+        "Hebios Wakizashi Blade Part 01",
+        "Hebios Wakizashi Blade Part 02"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Mould_Crafting",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Broken Sai Pieces",
+      "say": [
+        "broken sai",
+        "sai pieces"
+      ],
+      "internal": [
+        "Hebios Sai Blade Part 01",
+        "Hebios Sai Blade Part 02"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Mould_Crafting",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Katana Guard",
+      "say": [
+        "katana guard",
+        "hebios guard"
+      ],
+      "internal": [
+        "Hebios Guard"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Katana",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Hebios Mould",
+      "say": [
+        "hebios mould",
+        "hebios mold"
+      ],
+      "internal": [
+        "Hebios Crafted Mould"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Mould_Crafting",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Generic Mould",
+      "say": [
+        "generic mould",
+        "normal mould",
+        "empty mould",
+        "blank mould"
+      ],
+      "internal": [
+        "Standard Crafted Mould"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Mould_Crafting",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Hatchet",
+      "say": [
+        "hatchet",
+        "hatchet head",
+        "small axe head"
+      ],
+      "internal": [
+        "Axe Head Felling"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Blacksmith_Mould",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Great Axe",
+      "say": [
+        "great axe",
+        "greataxe",
+        "great axe head"
+      ],
+      "internal": [
+        "Axe Head GreatCurve"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Blacksmith_Mould",
+      "confidence": "high"
+    },
+    {
+      "wiki": "L Axe",
+      "say": [
+        "l axe",
+        "l axe head"
+      ],
+      "internal": [
+        "Axe Head LShape"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Metal",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Craftsman's Hammer",
+      "say": [
+        "craftsman hammer",
+        "crafting hammer",
+        "small hammer"
+      ],
+      "internal": [
+        "Hammer Head Small"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Blacksmith_Mould",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Smithing Hammer",
+      "say": [
+        "smithing hammer",
+        "forging hammer"
+      ],
+      "internal": [
+        "Hammer Head"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Blacksmith_Mould",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Battle Hammer",
+      "say": [
+        "battle hammer",
+        "battle hammer head"
+      ],
+      "internal": [
+        "Metal Hammer Head"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Blacksmith_Mould",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Great Hammer",
+      "say": [
+        "great hammer",
+        "great hammer head",
+        "big hammer"
+      ],
+      "internal": [
+        "WarHammer"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Blacksmith_Mould",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Long Blade",
+      "say": [
+        "longsword",
+        "long sword blade",
+        "long blade"
+      ],
+      "internal": [
+        "Large Longsword Blade"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Blacksmith_Mould",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Straight Dagger",
+      "say": [
+        "straight dagger",
+        "straight dagger blade"
+      ],
+      "internal": [
+        "Dagger Blade Edgy"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Metal",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Short Decorative Blade",
+      "say": [
+        "short decorative blade",
+        "short bar blade"
+      ],
+      "internal": [
+        "Edge Short Curve Blade"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Blacksmith_Mould",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Straight Decorative Blade",
+      "say": [
+        "straight decorative blade",
+        "straight bar blade"
+      ],
+      "internal": [
+        "Edge Straight Blade"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Blacksmith_Mould",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Bent Decorative Blade",
+      "say": [
+        "curved decorative blade",
+        "bent decorative blade"
+      ],
+      "internal": [
+        "Edge Curved Blade"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Blacksmith_Mould",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Long Bent Decorative Blade",
+      "say": [
+        "long curved decorative blade",
+        "long bent decorative blade"
+      ],
+      "internal": [
+        "Edge Blade Long Curve"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Blacksmith_Mould",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Arrow Head",
+      "say": [
+        "arrow head",
+        "arrowhead",
+        "metal arrowhead"
+      ],
+      "internal": [
+        "Spike Fancy"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Arrow_Heads",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Bone Arrow Head",
+      "say": [
+        "bone arrow head",
+        "bone arrowhead"
+      ],
+      "internal": [
+        "Small Bone Spike"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Bone_Arrow_Head",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Turabada Shard",
+      "say": [
+        "turabada shard",
+        "turabada tear",
+        "explosive arrowhead"
+      ],
+      "internal": [
+        "Explosive Spike"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Turabada_Shard",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Shovel Head",
+      "say": [
+        "shovel head",
+        "shovel"
+      ],
+      "internal": [
+        "Spade Head"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Blacksmith_Mould",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Round Pommel",
+      "say": [
+        "round pommel"
+      ],
+      "internal": [
+        "Pommel Circle"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Blacksmith_Mould",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Square Pommel",
+      "say": [
+        "square pommel"
+      ],
+      "internal": [
+        "Pommel Large Square"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Blacksmith_Mould",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Decorative Bell Guard",
+      "say": [
+        "bell guard",
+        "decorative bell guard"
+      ],
+      "internal": [
+        "Guard Hemisphere"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Blacksmith_Mould",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Single Horizontal Attachment",
+      "say": [
+        "single horizontal attachment",
+        "one way splitter"
+      ],
+      "internal": [
+        "Craft Piece Side 1Way"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Blacksmith_Mould",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Double Horizontal Attachment",
+      "say": [
+        "double horizontal attachment",
+        "two way splitter"
+      ],
+      "internal": [
+        "Craft Piece Side 2Way"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Blacksmith_Mould",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Quadruple Horizontal Attachment",
+      "say": [
+        "quadruple horizontal attachment",
+        "four way splitter"
+      ],
+      "internal": [
+        "Craft Piece Side 4Way"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Blacksmith_Mould",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Single Vertical Attachment",
+      "say": [
+        "single vertical attachment",
+        "half h attachment"
+      ],
+      "internal": [
+        "Craft Piece Side Flat 1Way"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Blacksmith_Mould",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Double Vertical Attachment",
+      "say": [
+        "double vertical attachment",
+        "h attachment"
+      ],
+      "internal": [
+        "Craft Piece SideFlat 2Way"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Blacksmith_Mould",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Pickaxe",
+      "say": [
+        "pickaxe",
+        "pick"
+      ],
+      "internal": [
+        "Pick Axe"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Tool",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Metal Buckle",
+      "say": [
+        "metal buckle",
+        "buckle",
+        "metal bit"
+      ],
+      "internal": [
+        "Hard Metal Small Bits"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Metal_Buckle",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Metal Plate",
+      "say": [
+        "metal plate",
+        "plate"
+      ],
+      "internal": [
+        "Hard Plate Metal Medium Square"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Metal_Plate",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Leather Roll",
+      "say": [
+        "leather roll",
+        "fabric roll"
+      ],
+      "internal": [
+        "Soft Fabric Medium Roll"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Leather_Roll",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Large Leather Roll",
+      "say": [
+        "large leather roll"
+      ],
+      "internal": [
+        "Soft Fabric Large Roll"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Large_Leather_Roll",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Leather Strip",
+      "say": [
+        "leather strip",
+        "fabric strip"
+      ],
+      "internal": [
+        "Soft Fabric Medium Strips"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Leather_Strip",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Cloth",
+      "say": [
+        "cloth",
+        "cloth bundle"
+      ],
+      "internal": [
+        "Thin Cloth Medium Square"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Cloth",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Rope",
+      "say": [
+        "rope",
+        "rope bundle"
+      ],
+      "internal": [
+        "Rope Clump"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Rope",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Dried Grass",
+      "say": [
+        "dried grass",
+        "dry grass",
+        "grass"
+      ],
+      "internal": [
+        "Grass Clump"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Dried_Grass",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Wood",
+      "say": [
+        "wood",
+        "wooden wedge",
+        "log wedge",
+        "wood wedge"
+      ],
+      "internal": [
+        "Woodcut Wedge"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Wood",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Sandstone",
+      "say": [
+        "sandstone"
+      ],
+      "internal": [
+        "Sandstone Stone"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Sandstone",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Rock Salt",
+      "say": [
+        "rock salt",
+        "salt"
+      ],
+      "internal": [
+        "Salt"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Rock_Salt",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Red Feather",
+      "say": [
+        "red feather"
+      ],
+      "internal": [
+        "Spriggull Feather Red"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Feather",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Blue Feather",
+      "say": [
+        "blue feather"
+      ],
+      "internal": [
+        "Spriggull Feather Blue"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Feather",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Fletching",
+      "say": [
+        "fletching",
+        "fletchings"
+      ],
+      "internal": [
+        "Spriggull Fletching Red",
+        "Spriggull Fletching Blue"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Fletching",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Arrow Shaft",
+      "say": [
+        "arrow shaft"
+      ],
+      "internal": [
+        "Arrow Shaft Wooden"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Arrow_Shaft",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Bone",
+      "say": [
+        "bone"
+      ],
+      "internal": [
+        "Babu Leg Bone",
+        "SpriggullDrumstick Bone"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Bone",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Gotera Core",
+      "say": [
+        "gotera core"
+      ],
+      "internal": [
+        "Redwood Gotera Core"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Gotera_Core",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Gotera Spore",
+      "say": [
+        "gotera spore",
+        "spore"
+      ],
+      "internal": [
+        "Gotera Seedling Orb"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Gotera_Spore",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Fuel Core",
+      "say": [
+        "fuel core"
+      ],
+      "internal": [
+        "MRK Fuel Core"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Fuel_Core",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Molten Core",
+      "say": [
+        "molten core"
+      ],
+      "internal": [
+        "MRK Molten Core"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Molten_Core",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Key Cube",
+      "say": [
+        "key cube",
+        "trial cube"
+      ],
+      "internal": [
+        "MRK Puzzle Core 01",
+        "MRK Puzzle Core 02"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Combat_Trials",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Crystal Gem",
+      "say": [
+        "crystal gem",
+        "blue crystal"
+      ],
+      "internal": [
+        "Crystal Gem Blue"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Crystal_Shard",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Crystal Shard",
+      "say": [
+        "crystal shard"
+      ],
+      "internal": [
+        "Crystal Shard Blue"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Crystal_Shard",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Crystal Pickaxe",
+      "say": [
+        "crystal pickaxe",
+        "crystal pick"
+      ],
+      "internal": [
+        "Crystal Pick Blue"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Crystal_Equipment",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Crystal Sword",
+      "say": [
+        "crystal sword",
+        "crystal light sword"
+      ],
+      "internal": [
+        "Crystal Sword Blue"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Crystal_Equipment",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Crystal Lance",
+      "say": [
+        "crystal lance",
+        "crystal rapier",
+        "two handed crystal rapier"
+      ],
+      "internal": [
+        "Crystal Lance Blue"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Crystal_Equipment",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Geode",
+      "say": [
+        "geode"
+      ],
+      "internal": [
+        "Geode Tier 1"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Geode",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Easter Egg",
+      "say": [
+        "easter egg",
+        "fun bit"
+      ],
+      "internal": [
+        "Easter Egg 01",
+        "Easter Egg 02",
+        "Easter Egg 03",
+        "Easter Egg 04"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Easter_Egg",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Profession Book Page",
+      "say": [
+        "page",
+        "book page",
+        "recipe page"
+      ],
+      "internal": [
+        "Paper"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Profession_Book",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Coin",
+      "say": [
+        "coin",
+        "gold coin"
+      ],
+      "internal": [
+        "GoldCoin"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Coin",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Backpack",
+      "say": [
+        "backpack",
+        "leather backpack"
+      ],
+      "internal": [
+        "Bag"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Backpack",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Simple Bag",
+      "say": [
+        "simple bag",
+        "grass bag"
+      ],
+      "internal": [
+        "Wooden Bag"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Wooden_Bag",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Foraging Bag",
+      "say": [
+        "foraging bag",
+        "forage bag"
+      ],
+      "internal": [
+        "Forage Basket Bag"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Foraging_Bag",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Woodcutter Bag",
+      "say": [
+        "woodcutter bag",
+        "wood bag",
+        "timber bag"
+      ],
+      "internal": [
+        "Timber Bag"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Woodcutter_Bag",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Side Pocket",
+      "say": [
+        "side pocket",
+        "side pouch"
+      ],
+      "internal": [
+        "Standard Side Pouch Attachment"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Side_Pocket",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Tool Hook",
+      "say": [
+        "tool hook"
+      ],
+      "internal": [
+        "Standard Side Tool Attachment"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Tool_Hook",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Potion Hoop",
+      "say": [
+        "potion hoop"
+      ],
+      "internal": [
+        "Potion Hoops Side Tool Attachment"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Potion_Hoop",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Ore Pouch",
+      "say": [
+        "ore pouch"
+      ],
+      "internal": [
+        "Ore Side Pouch Attachment"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Ore_Pouch",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Woodcutter Pouch",
+      "say": [
+        "woodcutter pouch",
+        "wood pouch"
+      ],
+      "internal": [
+        "Timber Side Pouch Attachment"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Woodcutter_Pouch",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Foraging Pouch",
+      "say": [
+        "foraging pouch",
+        "forage pouch"
+      ],
+      "internal": [
+        "Forage Side Pouch Attachment"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Foraging_Pouch",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Lantern Stand",
+      "say": [
+        "lantern stand",
+        "lantern holder"
+      ],
+      "internal": [
+        "Fixed Light Bag Attachment"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Lantern_Stand",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Spotlight",
+      "say": [
+        "spotlight",
+        "flashlight"
+      ],
+      "internal": [
+        "Flashlight Lantern"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Spotlight",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Spy Glass",
+      "say": [
+        "spyglass",
+        "spy glass",
+        "telescope"
+      ],
+      "internal": [
+        "SpyGlass"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Spy_Glass",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Bucket",
+      "say": [
+        "bucket"
+      ],
+      "internal": [
+        "Wooden Bucket"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Bucket",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Cauldron",
+      "say": [
+        "cauldron"
+      ],
+      "internal": [
+        "Cauldron Medium"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Cauldron",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Gourd",
+      "say": [
+        "gourd"
+      ],
+      "internal": [
+        "Gourd Canteen"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Gourd",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Flask",
+      "say": [
+        "flask",
+        "teleport potion",
+        "recall potion",
+        "teleportation potion"
+      ],
+      "internal": [
+        "Potion Medium"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Flask",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Kunai",
+      "say": [
+        "throwing knife",
+        "throwing dagger"
+      ],
+      "internal": [
+        "Kunai"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Kunai",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Wyrm Arm",
+      "say": [
+        "wyrm leg",
+        "wyrm scythe"
+      ],
+      "internal": [
+        "Wyrm Arm"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Wyrm_Arm",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Rusty Sword",
+      "say": [
+        "rusty sword"
+      ],
+      "internal": [
+        "Rusty Short Sword"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Rusty_Equipment",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Rusty Broadsword",
+      "say": [
+        "rusty broadsword",
+        "rusty great sword"
+      ],
+      "internal": [
+        "Rusty Greatsword"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Rusty_Equipment",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Large Rusty Axe",
+      "say": [
+        "large rusty axe",
+        "big rusty axe"
+      ],
+      "internal": [
+        "Rusty Greataxe"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Rusty_Equipment",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Small Rusty Axe",
+      "say": [
+        "small rusty axe"
+      ],
+      "internal": [
+        "Rusty Axe"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Rusty_Equipment",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Rusty Shovel",
+      "say": [
+        "rusty shovel"
+      ],
+      "internal": [
+        "Rusty Spade"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Rusty_Equipment",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Buckler",
+      "say": [
+        "buckler",
+        "small shield"
+      ],
+      "internal": [
+        "Small Shield"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Shield",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Large Shield",
+      "say": [
+        "large shield",
+        "big shield"
+      ],
+      "internal": [
+        "Shield"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Shield",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Spotted Mushroom Shield",
+      "say": [
+        "spotted mushroom shield",
+        "red mushroom shield"
+      ],
+      "internal": [
+        "Red Mushroom Shield"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Shield",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Toadstool Shield",
+      "say": [
+        "toadstool shield",
+        "brown mushroom shield"
+      ],
+      "internal": [
+        "Brown Mushroom Shield"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Shield",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Blueberry",
+      "say": [
+        "blueberries",
+        "berries",
+        "berry"
+      ],
+      "internal": [
+        "Blueberry Full Ripe"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Blueberry",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Apple Slice",
+      "say": [
+        "apple slice"
+      ],
+      "internal": [
+        "Apple Half Ripe"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Apple",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Dais Meat Leg",
+      "say": [
+        "dais meat",
+        "dais leg",
+        "deer meat"
+      ],
+      "internal": [
+        "Dais Meat Full Ripe"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Dais_Meat",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Dais Meat Chunk",
+      "say": [
+        "dais meat chunk",
+        "dais chunk"
+      ],
+      "internal": [
+        "Dais Meat Half Ripe"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Dais_Meat",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Babu Meat",
+      "say": [
+        "babu meat",
+        "babu meat chunk"
+      ],
+      "internal": [
+        "Babu Leg Full Ripe"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Babu_Meat",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Babu Meat Chop",
+      "say": [
+        "babu chop",
+        "babu meat chop"
+      ],
+      "internal": [
+        "Babu Leg Half Ripe"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Babu_Meat",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Spriggull Meat",
+      "say": [
+        "spriggull meat",
+        "drumstick",
+        "spriggull drumstick"
+      ],
+      "internal": [
+        "SpriggullDrumstick Full Ripe"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Spriggull_Meat",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Spriggull Meat Chunk",
+      "say": [
+        "spriggull chunk",
+        "drumstick chunk"
+      ],
+      "internal": [
+        "SpriggullDrumstick Half Ripe"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Spriggull_Meat",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Red Mushroom",
+      "say": [
+        "red mushroom",
+        "spotted red mushroom"
+      ],
+      "internal": [
+        "MushroomRed Full Ripe"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Mushroom",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Orange Mushroom",
+      "say": [
+        "orange mushroom"
+      ],
+      "internal": [
+        "MushroomBrown Full Ripe"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Mushroom",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Glow Mushroom",
+      "say": [
+        "glow mushroom",
+        "glowing mushroom"
+      ],
+      "internal": [
+        "MushroomGlowing Full Ripe"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Mushroom",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Poisonous Mushroom",
+      "say": [
+        "poison mushroom",
+        "poisonous mushroom",
+        "cave mushroom"
+      ],
+      "internal": [
+        "MushroomCaveSmall Full Ripe"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Mushroom",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Large Cave Mushroom",
+      "say": [
+        "large cave mushroom",
+        "pale mushroom",
+        "cave mushroom chunk"
+      ],
+      "internal": [
+        "MushroomCaveLarge Half Ripe"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Mushroom",
+      "confidence": "medium"
+    },
+    {
+      "wiki": "Pumpkin",
+      "say": [
+        "pumpkin"
+      ],
+      "internal": [
+        "pumpkin full ripe"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Pumpkin",
+      "confidence": "high"
+    },
+    {
+      "wiki": "Pumpkin Chunk",
+      "say": [
+        "pumpkin chunk",
+        "pumpkin slice"
+      ],
+      "internal": [
+        "pumpkin half ripe",
+        "pumpkin piece ripe"
+      ],
+      "source": "https://townshiptale.wiki.gg/wiki/Pumpkin",
+      "confidence": "medium"
+    }
+  ]
+}

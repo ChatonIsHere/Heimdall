@@ -16,7 +16,13 @@
     <Reference Include="VivoxUnity" HintPath="$(Managed)VivoxUnity.dll" Private="false" />
     <Reference Include="Alta.Singletons" HintPath="$(Managed)Alta.Singletons.dll" Private="false" />
     <Reference Include="UnityEngine.InputLegacyModule" HintPath="$(Managed)UnityEngine.InputLegacyModule.dll" Private="false" />
+    <!-- The talk button reads the game's SteamVR actions. -->
+    <Reference Include="SteamVR" HintPath="$(Managed)SteamVR.dll" Private="false" />
     <Reference Include="TabletUILib" HintPath="lib\TabletUILib.dll" Private="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The tablet bubble's picture (TabletUILib 1.2.0 reads it from this assembly). -->
+    <EmbeddedResource Include="assets\icon-128.png" LogicalName="Heimdall.Tablet.png" />
     <!-- Unzipping the Vosk download. -->
     <Reference Include="System.IO.Compression" />
     <Reference Include="System.IO.Compression.FileSystem" />

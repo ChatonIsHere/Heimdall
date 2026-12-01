@@ -201,6 +201,18 @@ internal static class Mic
         }
     }
 
+    // Every microphone the tablet can offer: Unity's and Windows' names.
+    public static List<string> Devices() =>
+        UnityEngine.Microphone.devices.Concat(SafeWaveDevices().Where(d => !d.StartsWith("("))).Distinct().ToList();
+
+    // Opens the mic again after the choice changed (only if it was open: the next question opens it otherwise).
+    public static void Reopen()
+    {
+        if (!Running) return;
+        Stop();
+        Open();
+    }
+
     private static List<string> SafeWaveDevices()
     {
         try

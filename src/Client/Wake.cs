@@ -23,6 +23,10 @@ internal static class Wake
     private static readonly BlockingCollection<(Item kind, int utterance, short[] samples)> Work = new();
     private static readonly ConcurrentQueue<(int utterance, string heard, bool alone)> Hits = new();
     private static readonly ConcurrentQueue<string> Heard = new();
+    // Spellings to save (the main thread writes the settings).
+    private static readonly ConcurrentQueue<string> Learn = new();
+    // Never learnt as the name: words people say before trying again.
+    private static readonly HashSet<string> Common = new() { "yes", "no", "okay", "ok", "yeah", "hello", "hi", "hey", "um", "uh", "oh", "right", "what", "nice", "cool", "thanks", "the", "a" };
     private static Thread _thread;
     private static volatile bool _ready;
 
@@ -65,6 +69,19 @@ internal static class Wake
         }
         var partialEvery = 0;
         bool hitThisUtterance = false;
+        var misses = new List<(string text, DateTime at)>();
+        var seen = new Dictionary<string, int>();
+        // A hit soon after a short miss: that miss was probably the name too. The same one twice and it's learnt.
+        void Hit()
+        {
+            foreach (var (text, at) in misses)
+            {
+                if ((DateTime.UtcNow - at).TotalSeconds > 8 || Common.Contains(text)) continue;
+                seen[text] = seen.TryGetValue(text, out int n) ? n + 1 : 1;
+                if (seen[text] == 2) Learn.Enqueue(text);
+            }
+            misses.Clear();
+        }
         foreach (var (kind, utterance, samples) in Work.GetConsumingEnumerable())
         {
             try
@@ -73,7 +90,16 @@ internal static class Wake
                 {
                     var texts = Texts(Vosk.Final());
                     if (ClientConfig.WakeLog) Heard.Enqueue("Heard: " + (texts.FirstOrDefault() ?? ""));
-                    if (!hitThisUtterance && Match(texts, out var span, out bool alone)) Hits.Enqueue((utterance, span, alone));
+                    if (!hitThisUtterance && Match(texts, out var span, out bool alone))
+                    {
+                        Hits.Enqueue((utterance, span, alone));
+                        Hit();
+                    }
+                    else if (!hitThisUtterance && texts.FirstOrDefault() is { } miss && miss.Split(' ').Length <= 2)
+                    {
+                        misses.Add((miss, DateTime.UtcNow));
+                        if (misses.Count > 4) misses.RemoveAt(0);
+                    }
                     hitThisUtterance = false;
                     continue;
                 }
@@ -84,6 +110,7 @@ internal static class Wake
                 {
                     hitThisUtterance = true;
                     Hits.Enqueue((utterance, s, a));
+                    Hit();
                 }
             }
             catch (Exception e)
@@ -133,6 +160,11 @@ internal static class Wake
             if (line == null) Core.Log.Msg($"Wake word on: say \"{ClientConfig.WakeWords.FirstOrDefault()}\" to ask.");
             else if (line.StartsWith("! ")) Core.Log.Warning(line.Substring(2));
             else Core.Log.Msg(line);
+        }
+        while (Learn.TryDequeue(out var spelling))
+        {
+            ClientConfig.AddLearned(spelling);
+            Core.Log.Msg($"Wake word: learnt \"{spelling}\" as the name (said on its own). It's saved in WakeLearned.");
         }
     }
 
@@ -195,12 +227,21 @@ internal static class Wake
         Regex.Matches(json ?? "", "\"(?:text|partial)\" : \"([^\"]*)\"").Cast<Match>().Select(m => m.Groups[1].Value)
             .Where(t => t.Length > 0).ToList();
 
+    // Ordinary words that sound like a wake word: they count only when said on their own ("handle" mid-sentence is
+    // talk about handles).
+    private static readonly HashSet<string> Ordinary = new() { "handle", "handles", "handled" };
+
     // A wake word among the heard texts: one of the extra spellings word for word, or one or two words that sound
-    // like a wake word (the same consonants: "haim doll", "hime dull", "hindle" for Heimdall).
+    // like a wake word (the same consonants: "haim doll", "hime dull", "hindle" for Heimdall). Said on its own, a
+    // near miss counts too.
     private static bool Match(List<string> texts, out string span, out bool alone)
     {
         var shapes = ClientConfig.WakeWords.Select(Shape).Where(s => s.Length >= 3).ToList();
+        // Near misses: without the last consonant ("home though"), the first ("i'm dull", a soft h) or both ("i'm too").
+        var near = shapes.Where(s => s.Length >= 4)
+            .SelectMany(s => new[] { s.Substring(0, s.Length - 1), s.Substring(1), s.Substring(1, s.Length - 2) }).ToList();
         var spellings = ClientConfig.WakeSpellings;
+        var learned = ClientConfig.WakeLearned;
         foreach (var text in texts)
         {
             var words = text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
@@ -209,11 +250,16 @@ internal static class Wake
                 for (int n = 1; n <= 3 && i + n <= words.Length; n++)
                 {
                     var candidate = string.Join(" ", words, i, n);
-                    // Sounds-like only up to two words: across three, ordinary phrases ("home to all") share the consonants.
-                    if (!spellings.Contains(candidate) && (n > 2 || !shapes.Contains(Shape(candidate)))) continue;
-                    span = candidate;
                     // Alone: nothing but the name (and a "hey") in what was heard.
-                    alone = words.Length - n <= (i > 0 && words[i - 1] == "hey" ? 1 : 0);
+                    bool only = words.Length - n <= (i > 0 && words[i - 1] == "hey" ? 1 : 0);
+                    // Sounds-like only up to two words: across three, ordinary phrases ("home to all") share the consonants.
+                    var shape = n <= 2 ? Shape(candidate) : null;
+                    bool hit = spellings.Contains(candidate) || (only && learned.Contains(candidate))
+                               || (shape != null && shapes.Contains(shape) && (only || !Ordinary.Contains(candidate)))
+                               || (shape != null && only && near.Contains(shape));
+                    if (!hit) continue;
+                    span = candidate;
+                    alone = only;
                     return true;
                 }
             }

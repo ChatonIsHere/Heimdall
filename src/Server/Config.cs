@@ -7,7 +7,7 @@ namespace Heimdall;
 
 internal static class Config
 {
-    private static MelonPreferences_Entry<string> _model, _voice, _roles, _safe, _instructions, _itemEffect;
+    private static MelonPreferences_Entry<string> _model, _voice, _roles, _safe, _tablet, _instructions, _itemEffect;
     private static MelonPreferences_Entry<int> _idleMinutes, _confirmSeconds;
     private static MelonPreferences_Entry<float> _groupRadius, _pointAngle, _pointDistance, _bifrostLift, _bifrostHeight, _bifrostRadius;
     private static MelonPreferences_Entry<int> _historyTokens;
@@ -17,6 +17,7 @@ internal static class Config
     public static string Voice { get => _voice.Value.Trim(); set => _voice.Value = value; }
     public static string[] Roles => Split(_roles.Value);
     public static string[] SafeCommands => Split(_safe.Value);
+    public static string[] TabletWords => Split(_tablet.Value);
     public static string Instructions => _instructions.Value;
     // A prefab spawned where a given item appears, which every game shows (empty for none).
     public static string ItemEffect => _itemEffect.Value.Trim();
@@ -27,7 +28,7 @@ internal static class Config
     public static float GroupRadius => Math.Max(1f, _groupRadius.Value);
     // How high the Bifrost carries a player before a teleport, and lowers them from after (0: no lift).
     public static float BifrostLift => Math.Max(0f, _bifrostLift.Value);
-    // How far above the town's ground the Bifrost hall opens.
+    // How far above the town's ground the Bifrost bridge opens.
     public static float BifrostHeight => Math.Max(30f, _bifrostHeight.Value);
     // "Open the Bifrost" takes everyone and everything within this many metres of the player it opens on.
     public static float BifrostRadius => Math.Max(1f, Math.Min(7f, _bifrostRadius.Value));
@@ -48,16 +49,18 @@ internal static class Config
         _safe = c.CreateEntry("SafeCommands",
             "player teleport, player list, player list-detailed, player detailed, player count, player list-stats, "
             + "player check-stat, player get-home, player set-stat, player modify-stat, player message, player god-mode, "
-            + "world caves teleport, world forest teleport, world forest list, time ofday, help, spawn find, spawn package list, "
-            + "heimdall places, heimdall where, mjolnir bind, mjolnir summon, mjolnir unique",
-            description: "Console commands (by their start) that run without asking. Anything else asks on the tablet.");
+            + "world caves teleport, world forest teleport, world forest list, time, help, spawn find, spawn package list, "
+            + "heimdall places, heimdall where, mjolnir bind, mjolnir summon, mjolnir unique, reel clip",
+            description: "Console commands (by their start) that run without asking. Others are confirmed out loud, or on the tablet (TabletWords).");
+        _tablet = c.CreateEntry("TabletWords", "delete, remove, destroy, kill, ban, kick, wipe, reset, clear, damage, restart, shutdown, stop, role, roles, whitelist, permission, permissions",
+            description: "Commands with any of these words always wait for Run on the tablet; other unsafe ones are confirmed out loud.");
         _itemEffect = c.CreateEntry("ItemEffect", "smoke-puff", description: "A Runeworks effect, played small, where a given item appears (runeworks list shows them); empty for none.");
         _instructions = c.CreateEntry("Instructions", "", description: "Extra instructions for the assistant, such as server rules.");
         _idleMinutes = c.CreateEntry("IdleMinutes", 5, description: "Close a player's conversation after this many idle minutes.");
         _confirmSeconds = c.CreateEntry("ConfirmSeconds", 60, description: "How long a tablet confirmation waits.");
         _groupRadius = c.CreateEntry("GroupRadius", 5f, description: "\"Us\" and \"we\" mean the speaker and everyone within this many metres, in the same area.");
         _bifrostLift = c.CreateEntry("BifrostLift", 30f, description: "Teleports: the Bifrost carries the player this many metres up before they go, and lowers them from as high at the other end (0: no lift).");
-        _bifrostHeight = c.CreateEntry("BifrostHeight", 250f, description: "\"Open the Bifrost\": how far above the town's ground its hall opens, metres.");
+        _bifrostHeight = c.CreateEntry("BifrostHeight", 250f, description: "\"Open the Bifrost\": how far above the town's ground its bridge opens, metres.");
         _bifrostRadius = c.CreateEntry("BifrostRadius", 4f, description: "\"Open the Bifrost\": it takes players, creatures and loose items within this many metres of the player (up to 7).");
         _pointAngle = c.CreateEntry("PointAngle", 10f, description: "\"That guy\": the pointing cone's half-angle, degrees (looking uses 70% of it).");
         _pointDistance = c.CreateEntry("PointDistance", 60f, description: "\"That guy\": how far the pointing cone reaches, metres.");
@@ -94,6 +97,9 @@ internal static class Config
             return s.Length > 0 && s.Length <= words.Length && s.Select((w, i) => w == words[i]).All(x => x);
         });
     }
+
+    // Dangerous enough to need the tablet's Run, not a spoken yes.
+    public static bool NeedsTablet(string command) => Words(command).Any(w => TabletWords.Contains(w, StringComparer.OrdinalIgnoreCase));
 
     private static string[] Words(string s) =>
         (s ?? "").ToLowerInvariant().Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);

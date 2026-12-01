@@ -159,7 +159,7 @@ public static class Commands
     private static string ShowPlaces(Player player) => $"Lit {Effects.ShowPlaces(player, Places.All())} places for {player.UserInfo.Username}.";
 
     [ServerOnly]
-    [Command("bifrost", "Open the Bifrost on a player, as Heimdall does (everyone and everything near them goes up to its hall); or close it now (close true).")]
+    [Command("bifrost", "Open the Bifrost on a player, as Heimdall does (everyone and everything near them goes up to its bridge); or close it now (close true).")]
     private static string Bifrost(Player player, bool close = false)
     {
         if (close)

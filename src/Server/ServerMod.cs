@@ -67,9 +67,12 @@ public class ServerMod : MelonMod
 
     private static readonly System.Collections.Generic.Dictionary<int, float> Refused = new();
     // What each player was last told about being an admin, by user id (players who left are dropped).
-    private static readonly System.Collections.Generic.Dictionary<int, bool> Told = new();
+    private static readonly System.Collections.Generic.Dictionary<int, (bool admin, float since)> Told = new();
+    // Told again for this long after a player turns up: their game may not be listening yet when the first one goes.
+    private const float TellFor = 60f;
 
-    // Every few seconds: tells each player whose admin status is new or changed, so the tablet app shows only for admins.
+    // Every few seconds: tells each player whose admin status is new or changed (again for a minute), so the tablet app
+    // shows only for admins.
     private static void TellAdmins()
     {
         var here = new System.Collections.Generic.HashSet<int>();
@@ -79,8 +82,10 @@ public class ServerMod : MelonMod
             int id = player.UserInfo.Identifier;
             here.Add(id);
             bool admin = Access.Allowed(player);
-            if (Told.TryGetValue(id, out bool was) && was == admin) continue;
-            Told[id] = admin;
+            float now = Time.realtimeSinceStartup;
+            bool same = Told.TryGetValue(id, out var was) && was.admin == admin;
+            if (same && now - was.since > TellFor) continue;
+            if (!same) Told[id] = (admin, now);
             Wire.SendTo(player, new Frame { Kind = (uint)FrameKind.Admin, On = admin });
         }
         foreach (var id in System.Linq.Enumerable.ToList(Told.Keys)) if (!here.Contains(id)) Told.Remove(id);
@@ -103,6 +108,17 @@ public class ServerMod : MelonMod
             return;
         }
         if (kind != FrameKind.Begin && !Access.Allowed(from)) return;
+        if (kind == FrameKind.SelfBifrost)
+        {
+            Core.Log.Msg($"{from.UserInfo.Username} opened the Bifrost with their arms.");
+            _ = Hall.Take(from);
+            return;
+        }
+        if (kind == FrameKind.BifrostTo)
+        {
+            Hall.Down(from, frame.Text);
+            return;
+        }
         var c = Conversation.For(from);
         switch (kind)
         {

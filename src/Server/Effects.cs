@@ -25,18 +25,20 @@ internal static class Effects
 
 
     // The Bifrost: a column of swirling rainbow.
-    internal static void Column(Vector3 at, float seconds, float scale = 1f) =>
-        Fx.Play("bifrost", at, new FxOptions { Duration = seconds, Scale = scale });
+    // down: an arrival, with everything pouring down the column instead of up.
+    internal static void Column(Vector3 at, float seconds, float scale = 1f, bool down = false) =>
+        Fx.Play("bifrost", at, new FxOptions { Duration = seconds, Scale = scale, Pattern = down ? "down" : "" });
 
     // How long the Bifrost takes to carry someone up, and to lower them at the other end.
-    internal const int RiseMs = 1500, LowerMs = 1500;
+    // And how long the column is down before they rise.
+    internal const int RiseMs = 1500, LowerMs = 1500, BuildMs = 1000;
 
-    // floor: lower them onto this height (the Bifrost hall), not wherever they are when the message lands.
-    internal static void Carry(Player p, bool up, float? floor = null) => Wire.SendTo(p, new Frame
+    // floor: lower them onto this height (the Bifrost bridge), not wherever they are when the message lands.
+    // Up now, or (not up) catch them on arrival and lower them from metres up.
+    internal static void Carry(Player p, bool up, float? metres = null) => Wire.SendTo(p, new Frame
     {
         Kind = (uint)FrameKind.Lift, Id = (uint)(up ? RiseMs : LowerMs), On = up,
-        Text = Config.BifrostLift.ToString(System.Globalization.CultureInfo.InvariantCulture)
-            + (floor is { } y ? " " + y.ToString(System.Globalization.CultureInfo.InvariantCulture) : ""),
+        Text = (metres ?? Config.BifrostLift).ToString(System.Globalization.CultureInfo.InvariantCulture),
     });
 
     // Where the beam touched down, the Bifrost's mark stays burnt into the ground for half a minute.
@@ -106,36 +108,55 @@ internal static class Effects
     // Where they last stood before the move, for AfterTeleport to see who has gone.
     private static readonly Dictionary<Player, Vector3> Leaving = new();
 
-    // Before the move: the Bifrost comes down on each of them, burning its mark into the ground, and carries them up
-    // into the sky; then they go.
     // Where each is now, so AfterTeleport can tell when they've gone (BeforeTeleport does this itself).
     internal static void Leave(IEnumerable<Player> who)
     {
         Leaving.Clear();
+        Announced.Clear();
         foreach (var (player, feet) in Bodies(who)) Leaving[player] = feet;
     }
 
-    public static async Task BeforeTeleport(IEnumerable<Player> who)
+    // Players whose destination already has its Bifrost (AfterTeleport leaves them be).
+    private static readonly HashSet<Player> Announced = new();
+
+    // Before the move: the Bifrost comes down at once on each of them, and where they're going when that's known,
+    // burning its mark into the ground (not on the Bifrost bridge). A second later it carries them up off the ground.
+    // Just before they go, each game is told to catch them at the other end: held in the air until the ground there
+    // loads, then lowered onto it. to: each one's destination, if known. arrive: metres to come down from (0: hold
+    // in place, for caves).
+    public static async Task BeforeTeleport(IEnumerable<Player> who, Func<Player, Vector3?> to = null, float? arrive = null)
     {
         var bodies = Bodies(who);
         if (bodies.Count == 0) return;
         Leaving.Clear();
-        bool lift = Config.BifrostLift > 0f;
+        Announced.Clear();
+        var marked = new HashSet<Vector3Int>();
         foreach (var (player, feet) in bodies)
         {
             Leaving[player] = feet;
-            Column(feet, lift ? RiseMs / 1000f + 1f : 1.6f);
-            Scorch(feet);
-            if (lift) Carry(player, up: true);
+            Column(feet, (BuildMs + RiseMs) / 1000f + 1f);
+            if (!Hall.IsOn(feet)) Scorch(feet);
+            if (to?.Invoke(player) is not { } there || Hall.IsOn(there)) continue;
+            Announced.Add(player);
+            // One for a group going to the same spot.
+            if (!marked.Add(Vector3Int.RoundToInt(there))) continue;
+            Column(there, (BuildMs + RiseMs + LowerMs) / 1000f + 3f, down: true);
+            Scorch(there);
         }
-        await Task.Delay(lift ? RiseMs + 100 : 500);
+        await Task.Delay(BuildMs);
+        var lifted = bodies.Where(b => Config.BifrostLift > 0f && !Hall.IsOn(b.feet)).ToList();
+        foreach (var (player, _) in lifted) Carry(player, up: true);
+        if (lifted.Count > 0) await Task.Delay(RiseMs + 100);
+        foreach (var (player, _) in bodies)
+            if (to?.Invoke(player) is not { } there || !Hall.IsOn(there)) Carry(player, up: false, arrive ?? Config.BifrostLift);
     }
 
-    // After it: once each player's game has put them at the other end, the Bifrost comes down there, lowers them out of
-    // the sky and burns its mark too.
-    public static async void AfterTeleport(IEnumerable<Player> who, bool scorch = true, float? floor = null)
+    // After it: where nobody knew the destination beforehand (caves, the forest), the Bifrost comes down once each
+    // player's game has put them at the other end, and burns its mark (not onto the Bifrost bridge). Their game lowers
+    // them itself.
+    public static async void AfterTeleport(IEnumerable<Player> who)
     {
-        var waiting = who.Where(p => p != null).Distinct().ToList();
+        var waiting = who.Where(p => p != null && !Announced.Contains(p)).Distinct().ToList();
         for (float waited = 0f; waiting.Count > 0 && waited < 8f; waited += 0.1f)
         {
             await Task.Delay(100);
@@ -150,10 +171,9 @@ internal static class Effects
                 waiting.Remove(p);
                 Core.Guard("arrival", () =>
                 {
-                    bool lift = Config.BifrostLift > 0f;
-                    Column(feet, lift ? LowerMs / 1000f + 0.8f : 1.6f);
-                    if (scorch) Scorch(feet);
-                    if (lift) Carry(p, up: false, floor);
+                    if (Hall.IsOn(feet)) return;
+                    Column(feet, LowerMs / 1000f + 3f, down: true);
+                    Scorch(feet);
                 });
             }
         }

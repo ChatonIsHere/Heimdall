@@ -7,8 +7,8 @@ using TabletUILib;
 
 namespace Heimdall;
 
-// Heimdall's tablet app (TabletUILib, optional), for admins only. It queues commands to Run or Cancel, questions to
-// pick from and information to read, and offers the wake word's download.
+// Heimdall's tablet app (TabletUILib, optional); its pages are for admins only. It queues commands to Run or
+// Cancel, questions to pick from and information to read, and offers the wake word's download.
 internal static class Tablet
 {
     private enum Kind { Confirm, Choice, Info }
@@ -34,21 +34,24 @@ internal static class Tablet
     {
         _answer = answer;
         _pick = pick;
+        // A bubble of its own on the tablet, with the mod's icon (the text shows if the picture can't). Added now: the
+        // wheel is built once, when the body spawns, before the server can say who's an admin.
+        TabletUI.Wheel.App("Heimdall", "HMD", Home).Image("Heimdall.Tablet.png", "Heimdall");
     }
 
-    private static bool _added;
+    private static bool _admin;
 
-    // The server says this player is an admin: the app appears (it stays until the game restarts).
+    // The server says whether this player is an admin: only admins get the app's pages.
     public static void Admin(bool on)
     {
-        if (!on || _added) return;
-        _added = true;
-        TabletUI.AddApp("Heimdall", "HMD", Home);
+        if (on && !_admin) Core.Log.Msg("You're an admin here: Heimdall's tablet app is yours to use.");
+        _admin = on;
+        Refresh();
     }
 
     public static void Refresh()
     {
-        if (_added && TabletUI.IsShowing(Home)) TabletUI.Refresh();
+        if (TabletUI.IsShowing(Home)) TabletUI.Refresh();
     }
 
     public static void Note(string text)
@@ -77,12 +80,15 @@ internal static class Tablet
 
     private static Page Home()
     {
+        if (!_admin) return new Page("HEIMDALL", "For this server's admins").Text("Heimdall answers this server's admins only.");
         if (Queue.Count == 0)
         {
             var home = new Page("HEIMDALL", "Your last question");
             foreach (var line in _last.Split('\n')) home.Text(line);
             if (_lastInfo != null) home.Link("last list", _lastInfo.Title, () => InfoPage(_lastInfo, closing: false));
             WakeWord(home);
+            home.Link("Microphone", ClientConfig.Microphone.Length > 0 ? ClientConfig.Microphone : "the voice chat one", MicPage);
+            home.Link("Replies play on", ClientConfig.Speaker.Length > 0 ? ClientConfig.Speaker : "the game's device", SpeakerPage);
             return home;
         }
         var item = Queue[0];
@@ -110,6 +116,49 @@ internal static class Tablet
             VoskSetup.Start();
             TabletUI.Refresh();
         });
+    }
+
+    // Picks the microphone Heimdall listens with; it switches straight away and is saved.
+    private static Page MicPage()
+    {
+        var page = new Page("MICROPHONE", "What Heimdall listens with");
+        void Use(string name)
+        {
+            ClientConfig.SetMicrophone(name);
+            Mic.Reopen();
+            TabletUI.Refresh();
+        }
+        string now = ClientConfig.Microphone;
+        page.Button(now.Length == 0 ? "voice chat's (in use)" : "voice chat's", "the one the game's voice chat uses", () => Use(""));
+        foreach (var d in Mic.Devices())
+        {
+            // Windows cuts names to 31 characters, so a saved name may be part of one.
+            bool used = now.Length > 0 && (d.IndexOf(now.Trim(), System.StringComparison.OrdinalIgnoreCase) >= 0
+                                           || now.IndexOf(d.Trim(), System.StringComparison.OrdinalIgnoreCase) >= 0);
+            page.Button(used ? $"{d} (in use)" : d, () => Use(d));
+        }
+        return page;
+    }
+
+    // Picks where replies play; the default is the game's own device (the Windows default).
+    private static Page SpeakerPage()
+    {
+        var page = new Page("REPLIES", "Where Heimdall's voice plays");
+        void Use(string name)
+        {
+            ClientConfig.SetSpeaker(name);
+            Speaker.Reopen();
+            TabletUI.Refresh();
+        }
+        string now = ClientConfig.Speaker;
+        page.Button(now.Length == 0 ? "the game's device (in use)" : "the game's device", "the Windows default, where the game plays", () => Use(""));
+        foreach (var d in WaveOut.Devices())
+        {
+            bool used = now.Length > 0 && (d.IndexOf(now.Trim(), System.StringComparison.OrdinalIgnoreCase) >= 0
+                                           || now.IndexOf(d.Trim(), System.StringComparison.OrdinalIgnoreCase) >= 0);
+            page.Button(used ? $"{d} (in use)" : d, () => Use(d));
+        }
+        return page;
     }
 
     private static Page ChoicePage(Item item)

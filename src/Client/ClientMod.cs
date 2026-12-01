@@ -33,6 +33,7 @@ public class ClientMod : MelonMod
             return;
         }
         ClientConfig.Init();
+        Lift.Patch();
         Wire.Start();
         Wire.Received += Received;
         Player.LocalPlayerSet += _ => _refused = false;
@@ -76,6 +77,7 @@ public class ClientMod : MelonMod
             return;
         }
         Wake.Report();
+        Core.Guard("self bifrost", () => SelfBifrost.Tick(local));
         if (ClientConfig.WakeWord && !_wakeStarted)
         {
             _wakeStarted = true;
@@ -120,14 +122,44 @@ public class ClientMod : MelonMod
         {
             if (AskedEnough()) Stop(local);
         }
+        else if (TalkButton.Pressed(PlayerController.Current)) Listen(local, "talk button");
+        // Heimdall asked something: listen for the answer once it has finished saying it.
+        else if (_followUp && !Speaker.Busy) Listen(local, "answer");
         // Not while a question or a reply is going (it would hear itself through speakers).
         else if (Mic.Sending || Speaker.Busy) Wake.Reset();
         else if (Wake.Running && Wake.Feed(Fresh, out bool alone) is { } sentence) Ask(local, sentence, alone);
     }
 
+    // Set when Heimdall's reply ended with a question.
+    private static bool _followUp;
+
+    // Listens for a question without the wake word (the talk button, or an answer Heimdall asked for). It goes to the
+    // server once there's speech, and ends after four quiet seconds if nothing is said.
+    private static void Listen(Player local, string why)
+    {
+        _followUp = false;
+        if (!Mic.Begin())
+        {
+            Speaker.Error();
+            return;
+        }
+        _turn++;
+        _asking = true;
+        _askAlone = true;
+        _askSpoke = false;
+        _askQuiet = _askLength = _askWindow = 0;
+        _askSum = 0;
+        Speaker.Clear();
+        Speaker.Chime(up: true);
+        TalkButton.Buzz();
+        Cue.Listening();
+        Core.Log.Msg($"Listening ({why}).");
+    }
+
     // The wake word was heard: the sentence so far is the start of the question.
     private static void Ask(Player local, short[] sentence, bool alone)
     {
+        _followUp = false;
         if (!Mic.BeginWith(sentence)) return;
         _turn++;
         _asking = true;
@@ -137,6 +169,7 @@ public class ClientMod : MelonMod
         _askSum = 0;
         Speaker.Clear();
         Speaker.Chime(up: true);
+        TalkButton.Buzz();
         Cue.Listening();
         Wire.SendToServer(local, new Frame { Kind = (uint)FrameKind.Begin, Id = _turn });
         Core.Log.Msg("Listening (wake word).");
@@ -226,13 +259,16 @@ public class ClientMod : MelonMod
                 else Pick(f.Id, ""); // No tablet: the assistant asks out loud instead.
                 break;
             case FrameKind.Lift:
-                var lift = (f.Text ?? "").Split(' ');
-                var inv = System.Globalization.CultureInfo.InvariantCulture;
-                Lift.Begin(f.On, f.Id / 1000f, float.TryParse(lift[0], System.Globalization.NumberStyles.Float, inv, out float metres) ? metres : 0f,
-                    lift.Length > 1 && float.TryParse(lift[1], System.Globalization.NumberStyles.Float, inv, out float floor) ? floor : (float?)null);
+                Lift.Begin(f.On, f.Id / 1000f, float.TryParse(f.Text, System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out float metres) ? metres : 0f);
                 break;
             case FrameKind.Admin:
+                SelfBifrost.Admin = f.On;
                 if (_tablet) AdminOnTablet(f.On);
+                break;
+            case FrameKind.Bridge:
+                if (float.TryParse(f.Text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float bridge))
+                    SelfBifrost.OnBridge(bridge);
                 break;
             case FrameKind.Show:
                 var info = (f.Text ?? "").Split('\n').ToList();
@@ -248,7 +284,13 @@ public class ClientMod : MelonMod
                     if (f.Id == Wire.Refused) _refused = true;
                     if (_refused) Mic.Stop();
                 }
-                else Core.Log.Msg(f.Text);
+                else
+                {
+                    Core.Log.Msg(f.Text);
+                    var said = f.Text ?? "";
+                    int at = said.IndexOf("\nHeimdall: ", System.StringComparison.Ordinal);
+                    _followUp = at >= 0 && said.TrimEnd().EndsWith("?");
+                }
                 if (_tablet) NoteOnTablet(f.Text);
                 break;
         }

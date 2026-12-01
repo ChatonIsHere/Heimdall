@@ -37,7 +37,7 @@ internal static class Tools
     // Actions whose result the speaker usually sees for themselves (an item in hand, being somewhere else, a tablet):
     // a result marked quiet goes back SILENT, and the model doesn't speak (or bill) a reply. (Declaring them
     // non-blocking as well made the model repeat calls, so they stay ordinary calls.)
-    public static readonly HashSet<string> Actions = new() { "teleport", "open_bifrost", "give", "set_stats", "revive", "save_place", "choose", "show", "run_command" };
+    public static readonly HashSet<string> Actions = new() { "teleport", "open_bifrost", "give", "spawn_creatures", "undo", "clean_up", "set_home", "set_stats", "revive", "save_place", "choose", "show", "run_command" };
 
     // A result the speaker can see for themselves: no spoken reply.
     private static JObject Quiet(JObject result, bool quiet = true)
@@ -65,7 +65,7 @@ internal static class Tools
                 Fn("get_places", "Named places to teleport to, with positions.",
                     new JObject { ["show"] = P("BOOLEAN", "Also light them up for the speaker: a beam over each nearby, 15 s.") }),
                 Fn("pointed_at", "Who the speaker points at (or looks at) while talking, for \"that guy\", \"him\", \"her\". Several in the cone: offer them with choose."),
-                Fn("teleport", "Move players to one of: place, to_player, cave_layer (mines, 0 at the top), forest, position.",
+                Fn("teleport", "Move players to one of: place, to_player, cave_layer (mines, 0 at the top), forest, position, back.",
                     new JObject
                     {
                         ["who"] = P("ARRAY", Who, "STRING"),
@@ -74,9 +74,11 @@ internal static class Tools
                         ["cave_layer"] = P("INTEGER", "Mine layer."),
                         ["forest"] = P("BOOLEAN", "Into the forest."),
                         ["position"] = P("ARRAY", "x, y, z.", "NUMBER"),
+                        ["home"] = P("BOOLEAN", "To their home: their respawn point (the spawn point if they have none)."),
+                        ["back"] = P("BOOLEAN", "Back to where each was when the Bifrost took them up (\"send us back\")."),
                     }, "who"),
                 Fn("open_bifrost", "Open the Bifrost on a player (the speaker unless named, as in \"Bifrost John\"): everyone and "
-                    + "everything near them goes up to a hall of rainbow glass high over the town, a temporary place for admins. "
+                    + "everything near them goes up to a long bridge of rainbow glass high over the town, a temporary place for admins. "
                     + "It closes once empty.", new JObject
                     {
                         ["on"] = P("STRING", "The player it opens on: a name, \"me\" or \"pointed\"."),
@@ -84,13 +86,30 @@ internal static class Tools
                 Fn("give", "Spawn items into an empty hand (else in front), loose or packed. Loose names work: it picks the clear match, "
                     + "or returns candidates to offer with choose.", new JObject
                     {
-                        ["item"] = P("STRING", "The item, as said (\"medium rod\") or its game name (\"Rod Medium\")."),
+                        ["item"] = P("STRING", "The item, as said (\"medium rod\") or its game name (\"Rod Medium\"). Metal handles are "
+                            + "the Cool ones (Handle Short/Medium/Large Cool; no material choice)."),
                         ["material"] = P("STRING", "For items marked *: Gold, Iron, Oak... Default: the usual one; don't ask."),
                         ["who"] = P("ARRAY", Who + " Default: me.", "STRING"),
                         ["count"] = P("INTEGER", "Each: 1-20 loose, up to 300 packed."),
-                        ["pack"] = P("STRING", "loose, pouch or bag, if they say (\"in a bag\", \"loose\"). Default: pouches for a stack "
-                            + "of something that stacks (stone, wood), a bag for a lot of it, else loose."),
+                        ["pack"] = P("STRING", "Leave out unless they say how. loose; pouch (one, however many); pouches (only if they say "
+                            + "pouches: one stack each, set down in front); bag. Left out: one pouch for a stack of something that stacks."),
                     }, "item"),
+                Fn("spawn_creatures", "Spawn creatures (enemies, animals) on the ground in a ring round players. With no what, "
+                    + "it returns the creature list: if they don't mind which, pick for them.", new JObject
+                    {
+                        ["what"] = P("STRING", "The creature, loosely (\"turabada\", \"wyrm\")."),
+                        ["count"] = P("INTEGER", "1-10 round each player. Default 1."),
+                        ["who"] = P("ARRAY", Who + " Default: me.", "STRING"),
+                    }),
+                Fn("set_home", "Make where players stand their home (their respawn point).",
+                    new JObject { ["who"] = P("ARRAY", Who + " Default: me.", "STRING") }),
+                Fn("undo", "Undo the speaker's last give, spawn or teleport: what it made goes, who it moved goes back."),
+                Fn("clean_up", "Remove what Heimdall made (given items, spawned creatures) near players. Never the world's own things, "
+                    + "nor what someone holds or carries.", new JObject
+                    {
+                        ["who"] = P("ARRAY", Who + " Default: me.", "STRING"),
+                        ["radius"] = P("NUMBER", "Metres round each, 1-50. Default 10."),
+                    }),
                 Fn("find_items", "Item names matching words (* = takes a material); with no words, the item groups.",
                     new JObject { ["query"] = P("STRING", "Words, or empty.") }),
                 Fn("set_stats", "Set health, hunger, fullness: \"full\" or a number. Feed = hunger and fullness full; heal = health full.", new JObject
@@ -123,11 +142,12 @@ internal static class Tools
                 }, "title", "lines"),
                 Fn("find_commands", "Console commands matching words, with parameters. Use before run_command.",
                     new JObject { ["query"] = P("STRING", "Words.") }, "query"),
-                Fn("run_command", "Run a console command. Safe ones run at once; others wait for Run on the tablet (say so). "
-                    + "Players by name or id, never \"me\"; lists comma-separated or *.", new JObject
+                Fn("run_command", "Run a console command. Safe ones run at once; others need a spoken yes (confirmed), and dangerous "
+                    + "ones wait for Run on the tablet (say so). Players by name or id, never \"me\"; lists comma-separated or *.", new JObject
                     {
                         ["command"] = P("STRING", "The line."),
                         ["reason"] = P("STRING", "A few words, for the tablet."),
+                        ["confirmed"] = P("BOOLEAN", "They said yes out loud to this exact command just now."),
                     }, "command"),
                 Fn("search_docs", "Search the game's documentation (TavernDocs): how things work, recipes, items, hosting.",
                     new JObject { ["query"] = P("STRING", "The question in a few words.") }, "query"),
@@ -147,7 +167,11 @@ internal static class Tools
                 "get_places" => GetPlaces(c, args["show"]?.Type == JTokenType.Boolean && (bool)args["show"]),
                 "teleport" => Flourish(c, args, await Teleport(c, args)),
                 "open_bifrost" => await OpenBifrost(c, args),
-                "give" => Give(c, args),
+                "give" => Legend((string)args["item"]) is { } legend ? await GiveLegend(c, args, legend) : Give(c, args),
+                "spawn_creatures" => SpawnCreatures(c, args),
+                "undo" => await Undo(c),
+                "set_home" => await SetHome(c, args),
+                "clean_up" => CleanUp(c, args),
                 "find_items" => FindItems((string)args["query"]),
                 "set_stats" => await SetStats(c, args),
                 "revive" => await Revive(c, args),
@@ -156,7 +180,7 @@ internal static class Tools
                 "choose" => OnTablet(c.Choose((string)args["question"], args["options"]?.Values<string>().ToList() ?? new List<string>())),
                 "show" => OnTablet(c.Show((string)args["title"], args["lines"]?.Values<string>().ToList() ?? new List<string>())),
                 "find_commands" => new JObject { ["commands"] = new JArray(Catalog.Find((string)args["query"])) },
-                "run_command" => await RunCommand(c, (string)args["command"], (string)args["reason"]),
+                "run_command" => await RunCommand(c, (string)args["command"], (string)args["reason"], args["confirmed"]?.Type == JTokenType.Boolean && (bool)args["confirmed"]),
                 "search_docs" => Result(await Docs.Search((string)args["query"])),
                 "server_info" => ServerInfo(),
                 _ => Result($"There's no function called {name}."),
@@ -275,12 +299,82 @@ internal static class Tools
         return Result("Forgotten.");
     }
 
+    // Mjolnir's legendary hammers: made by its own command, finished and bound, when that mod is here.
+    private static string Legend(string item)
+    {
+        var key = new string((item ?? "").ToLowerInvariant().Where(char.IsLetter).ToArray());
+        if (!Catalog.ModuleNames.Split(',').Any(m => m.Trim().Equals("mjolnir", StringComparison.OrdinalIgnoreCase))) return null;
+        return key.Contains("stormbreaker") ? "stormbreaker" : key.Contains("mjolnir") || key.Contains("thorshammer") ? "mjolnir" : null;
+    }
+
+    private static async Task<JObject> GiveLegend(Conversation c, JObject args, string legend)
+    {
+        var unknown = new List<string>();
+        var who = Targets(c, args, unknown);
+        if (who.Count == 0) return Result($"No one online matches {string.Join(", ", unknown)}.");
+        var done = new List<string>();
+        foreach (var p in who) done.Add(await Catalog.Run($"mjolnir unique {p.UserInfo.Identifier} {legend}"));
+        return Quiet(Result(string.Join(" ", done) + (unknown.Count > 0 ? $" Nobody online matched {string.Join(", ", unknown)}." : "")),
+            who.Contains(c.Player) && unknown.Count == 0);
+    }
+
+    // Creatures round each player, facing them, on the ground where it's loaded.
+    private static JObject SpawnCreatures(Conversation c, JObject args)
+    {
+        var what = ((string)args["what"] ?? "").Trim();
+        var list = string.Join(", ", Items.Creatures.Select(p => p.name));
+        if (what.Length == 0 || what.Equals("random", StringComparison.OrdinalIgnoreCase) || what.Equals("any", StringComparison.OrdinalIgnoreCase))
+            return Result($"Creatures: {list}. Pick one (yourself, if they don't mind which) and call again.");
+        var prefab = Items.Exact(what, Items.Creatures);
+        if (prefab == null)
+        {
+            var ranked = Items.Ranked(what, 6, Items.Creatures);
+            prefab = Items.Clear(what, ranked);
+            if (prefab == null)
+                return Result(ranked.Count > 0
+                    ? $"Several creatures fit \"{what}\": {string.Join(", ", ranked.Select(x => x.prefab.name))}. Ask which (out loud), then spawn it."
+                    : $"No creature is like \"{what}\". Creatures: {list}.");
+        }
+        var unknown = new List<string>();
+        var who = Targets(c, args, unknown);
+        if (who.Count == 0) return Result($"No one online matches {string.Join(", ", unknown)}.");
+        int count = Mathf.Clamp(args["count"]?.Type == JTokenType.Integer ? (int)args["count"] : 1, 1, 10);
+        var done = new List<string>();
+        var creatures = new List<Alta.Networking.NetworkEntity>();
+        foreach (var p in who)
+        {
+            if (p.PlayerController == null) continue;
+            var centre = p.PlayerController.PlayerFeetPosition;
+            float radius = 4f + 0.3f * count;
+            int made = 0;
+            for (int i = 0; i < count; i++)
+            {
+                float a = 2f * Mathf.PI * i / count + UnityEngine.Random.value * 0.4f;
+                var at = centre + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * radius;
+                if (Runeworks.Spot.Ground(at + Vector3.up * 10f, out float y)) at.y = y + 0.1f;
+                var face = Quaternion.LookRotation(Vector3.ProjectOnPlane(centre - at, Vector3.up).normalized);
+                var creature = SpawnHelper.Spawn(prefab, SpawnData.Default, Alta.Chunks.LocationChunkHelper.GetBestContaining(at), at, face);
+                if (creature == null) continue;
+                creatures.Add(creature);
+                Effects.Puff(at);
+                made++;
+            }
+            done.Add($"{made} round {p.UserInfo.Username}");
+        }
+        Spawned.Made(c.Player, creatures);
+        var note = unknown.Count > 0 ? $" Nobody online matched {string.Join(", ", unknown)}." : "";
+        return Quiet(Result(done.Count > 0 ? $"Spawned {prefab.name}: {string.Join(", ", done)}.{note}" : "None of them has a body." + note),
+            done.Count > 0 && who.Contains(c.Player) && unknown.Count == 0);
+    }
+
     private static JObject FindItems(string query)
     {
         if (string.IsNullOrWhiteSpace(query)) return new JObject { ["groups"] = Items.Groups, ["materials"] = Items.MaterialText };
-        var found = Items.Ranked(query, 15);
+        // The names players use first ("metal handle"), then the closest game names.
+        var named = (Names.Items(query) ?? new List<string>()).Select(n => Items.Exact(n)).Where(p => p != null);
+        var found = named.Concat(Items.Ranked(query, 15).Select(x => x.prefab)).Distinct().Take(15).ToList();
         return found.Count == 0 ? Result("No items like that.")
-            : new JObject { ["items"] = new JArray(found.Select(x => Items.Label(x.prefab))), ["materials"] = Items.MaterialText };
+            : new JObject { ["items"] = new JArray(found.Select(Items.Label)), ["materials"] = Items.MaterialText };
     }
 
     // "full" is the stat's own maximum on that player's body.
@@ -325,6 +419,19 @@ internal static class Tools
         var ids = string.Join(",", who.Select(p => p.UserInfo.Identifier));
         var names = string.Join(", ", who.Select(p => p.UserInfo.Username));
         string note = unknown.Count > 0 ? $" Nobody online matched {string.Join(", ", unknown)}." : "";
+        Spawned.Moved(c.Player, who);
+
+        if (args["home"]?.Type == JTokenType.Boolean && (bool)args["home"])
+        {
+            // Home is the respawn point; unset (0, 0, 0), the spawn point.
+            var homes = new Dictionary<Player, Vector3>();
+            foreach (var p in who.Where(p => p.PlayerController != null)) homes[p] = await Home(p);
+            if (homes.Count == 0) return Result("None of them has a body to move.");
+            c.Moved = homes.Keys.ToList();
+            await Effects.BeforeTeleport(c.Moved, p => homes.TryGetValue(p, out var h) ? h : null);
+            foreach (var kv in homes) kv.Key.PlayerController.ForceTeleportTo(kv.Value);
+            return Result($"Teleported {string.Join(", ", homes.Keys.Select(p => p.UserInfo.Username))} home." + note);
+        }
 
         if (args["to_player"]?.Type == JTokenType.String)
         {
@@ -333,16 +440,29 @@ internal static class Tools
             if (target == null) return Result($"No one online matches {args["to_player"]}.");
             c.Moved = who;
             c.MovedTo = World.Feet(target);
-            await Effects.BeforeTeleport(who);
+            var there = c.MovedTo;
+            await Effects.BeforeTeleport(who, _ => there);
             if (who.Count > 1 && target.PlayerController != null)
                 return Result(Move(who.Where(p => p != target).ToList(), InFront(target)) + $" (to {target.UserInfo.Username})" + note);
             return Result(await Catalog.Run($"player teleport {ids} {target.UserInfo.Identifier}") + note);
         }
         c.MovedTo = null;
+        if (args["back"]?.Type == JTokenType.Boolean && (bool)args["back"])
+        {
+            var going = who.Where(p => p.PlayerController != null && Hall.Before.ContainsKey(p.UserInfo.Identifier)).ToList();
+            var stay = who.Except(going).Select(p => p.UserInfo.Username).ToList();
+            if (going.Count == 0) return Result($"The Bifrost hasn't taken {names} anywhere to go back from.");
+            c.Moved = going;
+            await Effects.BeforeTeleport(going, p => Hall.Before[p.UserInfo.Identifier]);
+            foreach (var p in going) p.PlayerController.ForceTeleportTo(Hall.Before[p.UserInfo.Identifier]);
+            return Result($"Teleported {string.Join(", ", going.Select(p => p.UserInfo.Username))} back to where the Bifrost took them from."
+                + (stay.Count > 0 ? $" Not {string.Join(", ", stay)}: the Bifrost didn't take them." : "") + note);
+        }
         if (args["cave_layer"] != null && args["cave_layer"].Type is JTokenType.Integer or JTokenType.Float)
         {
             c.Moved = who;
-            await Effects.BeforeTeleport(who);
+            // Underground: no coming down from above, only held until the cave floor loads.
+            await Effects.BeforeTeleport(who, arrive: 0f);
             return Result(await Catalog.Run($"world caves teleport {ids} {(int)args["cave_layer"]}") + note);
         }
         if (args["forest"]?.Type == JTokenType.Boolean && (bool)args["forest"])
@@ -353,9 +473,13 @@ internal static class Tools
         }
         if (args["position"] is JArray xyz && xyz.Count == 3)
         {
+            // 0, 0, 0 is inside the ground: it's what the game gives for something unset (a player with no home).
+            if (new Vector3((float)xyz[0], (float)xyz[1], (float)xyz[2]).sqrMagnitude < 1f)
+                return Result("Not moved: 0, 0, 0 isn't a real place (it means unset, such as no home). Use the spawn point instead.");
             c.Moved = who;
             c.MovedTo = new Vector3((float)xyz[0], (float)xyz[1], (float)xyz[2]);
-            await Effects.BeforeTeleport(who);
+            var there = c.MovedTo;
+            await Effects.BeforeTeleport(who, _ => there);
             return Result(Move(who, new Vector3((float)xyz[0], (float)xyz[1], (float)xyz[2])) + note);
         }
         if (args["place"]?.Type == JTokenType.String)
@@ -365,12 +489,66 @@ internal static class Tools
                 return Result($"No place called {args["place"]}. Places: {string.Join(", ", Places.All().Select(p => p.Name).Distinct())}.");
             c.Moved = who;
             c.MovedTo = place.Position;
-            await Effects.BeforeTeleport(who);
+            await Effects.BeforeTeleport(who, _ => place.Position);
             if (place.Kind == PlaceKind.SpawnArea && who.Count == 1)
                 return Result(await Catalog.Run($"player teleport {ids} {place.Area}") + $" ({names} to {place.Name}.)" + note);
             return Result(Move(who, place.Position) + $" ({place.Name})" + note);
         }
-        return Result("Say where: place, to_player, cave_layer, forest or position.");
+        return Result("Say where: place, to_player, cave_layer, forest, position, home or back.");
+    }
+
+    // A player's respawn point, from the console; unset, the spawn point.
+    private static async Task<Vector3> Home(Player p)
+    {
+        var text = await Catalog.Run($"player get-home {p.UserInfo.Identifier}");
+        var parts = (text ?? "").Trim('[', ']', ' ').Split(',');
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        if (parts.Length == 3 && float.TryParse(parts[0], System.Globalization.NumberStyles.Float, inv, out float x)
+            && float.TryParse(parts[1], System.Globalization.NumberStyles.Float, inv, out float y)
+            && float.TryParse(parts[2], System.Globalization.NumberStyles.Float, inv, out float z) && new Vector3(x, y, z).sqrMagnitude > 1f)
+            return new Vector3(x, y, z);
+        var spawn = Places.All().FirstOrDefault(pl => pl.Kind == PlaceKind.SpawnArea);
+        return spawn?.Position ?? p.PlayerController.PlayerFeetPosition;
+    }
+
+    // Home (the respawn point) where each stands now.
+    private static async Task<JObject> SetHome(Conversation c, JObject args)
+    {
+        var unknown = new List<string>();
+        var who = Targets(c, args, unknown).Where(p => p.PlayerController != null).ToList();
+        if (who.Count == 0) return Result(unknown.Count > 0 ? $"No one online matches {string.Join(", ", unknown)}." : "None of them has a body.");
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        foreach (var p in who)
+        {
+            var f = p.PlayerController.PlayerFeetPosition;
+            await Catalog.Run($"player set-home {p.UserInfo.Identifier} {f.x.ToString("F1", inv)},{(f.y + 0.2f).ToString("F1", inv)},{f.z.ToString("F1", inv)}");
+        }
+        return Quiet(Result($"Home set for {string.Join(", ", who.Select(p => p.UserInfo.Username))} where they stand."));
+    }
+
+    // The speaker's last action, reversed.
+    private static async Task<JObject> Undo(Conversation c)
+    {
+        var last = Spawned.Take(c.Player);
+        if (last == null) return Result("Nothing to undo: Heimdall hasn't made or moved anything for them since it started.");
+        if (last.Made.Count > 0) return Quiet(Result($"Undone: removed {Spawned.Remove(last.Made)} thing(s) it made."));
+        var back = last.From.Where(kv => kv.Key?.PlayerController != null).ToList();
+        if (back.Count == 0) return Result("Nothing to undo: whoever it moved has gone.");
+        c.Moved = back.Select(kv => kv.Key).ToList();
+        await Effects.BeforeTeleport(c.Moved, p => last.From.TryGetValue(p, out var f) ? f : null);
+        foreach (var kv in back) kv.Key.PlayerController.ForceTeleportTo(kv.Value);
+        Effects.AfterTeleport(c.Moved);
+        return Quiet(Result($"Undone: {string.Join(", ", c.Moved.Select(p => p.UserInfo.Username))} back where they were."), c.Moved.Contains(c.Player));
+    }
+
+    private static JObject CleanUp(Conversation c, JObject args)
+    {
+        var unknown = new List<string>();
+        var who = Targets(c, args, unknown);
+        if (who.Count == 0) return Result($"No one online matches {string.Join(", ", unknown)}.");
+        float radius = Mathf.Clamp(args["radius"]?.Type is JTokenType.Float or JTokenType.Integer ? (float)args["radius"] : 10f, 1f, 50f);
+        int n = who.Where(p => p.PlayerController != null).Sum(p => Spawned.Clear(p.PlayerController.PlayerFeetPosition, radius));
+        return Quiet(Result(n > 0 ? $"Removed {n} thing(s) Heimdall made within {radius:F0} m." : $"Nothing Heimdall made within {radius:F0} m."), n > 0);
     }
 
     // The game's potion-style teleport, which waits for the chunk to load on the player's side.
@@ -416,19 +594,35 @@ internal static class Tools
     private static JObject Give(Conversation c, JObject args)
     {
         var name = ((string)args["item"] ?? "").Trim();
+        // "A metal handle" (or "coal", misheard) as a material: the Cool handles, whose metal is fixed.
+        if (((string)args["material"] ?? "").Trim().ToLowerInvariant() is "metal" or "coal" or "cool" && name.IndexOf("handle", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            name = "cool " + name;
+            args["material"] = null;
+        }
         var material = Items.Material((string)args["material"]);
         if (args["material"]?.Type == JTokenType.String && material == null && ((string)args["material"]).Trim().Length > 0)
             return Result($"There's no material called {args["material"]}. Materials: {Items.MaterialText}.");
         var prefab = Items.Exact(name);
         if (prefab == null)
         {
-            // "Gold Short Sword Blade": the material folded into the name.
+            // "Gold Short Sword Blade": the material folded into the name. Either part can be a name players use
+            // ("valyum", "metal handle").
             var rest = name;
             var named = Items.SplitMaterial(ref rest);
-            if (named != null && Items.Exact(rest) is { } bare)
+            var game = Names.Items(name);
+            PhysicalMaterial folded = null;
+            if (game == null && named != null)
             {
-                prefab = bare;
-                material ??= named;
+                game = Items.Exact(rest) != null ? new List<string> { rest } : Names.Items(rest);
+                folded = named;
+            }
+            if (game?.Count > 1)
+                return Result($"Several items fit \"{name}\": {string.Join(", ", game)}. Offer them with choose (or ask), then give the one they pick.");
+            if (game != null && Items.Exact(game[0]) is { } found)
+            {
+                prefab = found;
+                material ??= folded;
             }
         }
         string picked = null;
@@ -455,7 +649,7 @@ internal static class Tools
         var item = Packs.ItemOf(prefab);
         var pack = Packs.Choose(Packs.Parse((string)args["pack"]), item, Mathf.Clamp(args["count"]?.Type == JTokenType.Integer ? (int)args["count"] : 1, 1, 300));
         var extra = new List<string>();
-        if (pack == Packs.Pack.Pouch && !Packs.Stacks(item))
+        if (pack is Packs.Pack.Pouch or Packs.Pack.Pouches && !Packs.Stacks(item))
         {
             extra.Add($"{prefab.name} doesn't stack, so not in a pouch.");
             pack = Packs.Pack.Loose;
@@ -470,6 +664,7 @@ internal static class Tools
         int count = Mathf.Clamp(args["count"]?.Type == JTokenType.Integer ? (int)args["count"] : 1, 1, pack == Packs.Pack.Loose ? 20 : 300);
         if (pack == Packs.Pack.Bag) bag = Packs.Bag(item, count);
         var done = new List<string>();
+        var given = new List<Alta.Networking.NetworkEntity>();
         bool materialTook = material == null;
         string madeOf = null;
         void Made(Alta.Networking.NetworkEntity entity)
@@ -501,7 +696,7 @@ internal static class Tools
                 int pouches = 0, inPouches = 0;
                 while (left > 1)
                 {
-                    var (box, put) = Packs.Fill(CommonPrefabs.PouchPrefab, item, left, Spot(spawned.Count), x => Made(x.Entity));
+                    var (box, put) = Packs.Fill(CommonPrefabs.PouchPrefab, item, left, Spot(spawned.Count), x => Made(x.Entity), overfill: pack == Packs.Pack.Pouch);
                     if (box == null) break;
                     spawned.Add(box);
                     left -= put;
@@ -523,6 +718,7 @@ internal static class Tools
                 spawned.Add(entity);
             }
             if (spawned.Count == 0) continue;
+            given.AddRange(spawned);
             var hand = !body.RightController.Interactor.IsInteracting ? body.RightController
                 : !body.LeftController.Interactor.IsInteracting ? body.LeftController : null;
             bool held = hand != null && spawned[0].CommonPickup != null;
@@ -530,6 +726,7 @@ internal static class Tools
             Effects.Puff(held ? hand.transform.position : Spot(0));
             done.Add($"{p.UserInfo.Username} ({string.Join(", ", parts)}; {(held ? "the first in hand" : "in front, hands full")})");
         }
+        Spawned.Made(c.Player, given);
         var note = (unknown.Count > 0 ? $" Nobody online matched {string.Join(", ", unknown)}." : "")
             + (extra.Count > 0 ? " " + string.Join(" ", extra) : "")
             + (materialTook ? "" : $" {prefab.name} can't be made of {material.name}, so it's the usual material.");
@@ -549,13 +746,15 @@ internal static class Tools
         return Quiet(Result($"Saved {name} at {at.x:F0}, {at.y:F0}, {at.z:F0}{(mark ? ", with a rune circle everyone sees" : "")}."));
     }
 
-    private static async Task<JObject> RunCommand(Conversation c, string command, string reason)
+    private static async Task<JObject> RunCommand(Conversation c, string command, string reason, bool confirmed)
     {
         command = (command ?? "").Trim();
         if (command.Length == 0) return Result("No command given.");
         // Wrong commands come back to the model to fix, rather than to the tablet.
         if (Catalog.Check(command) is { } problem) return Result($"Not run: {problem}");
-        if (!Config.IsSafe(command))
+        if (!Config.IsSafe(command) && !Config.NeedsTablet(command) && !confirmed)
+            return Result("Not run: ask them out loud first, in a few words (\"Run time future 2h?\"), and call again with confirmed if they say yes.");
+        if (!Config.IsSafe(command) && Config.NeedsTablet(command))
         {
             c.Request(command, reason);
             return Quiet(Result($"Not run yet: it's on their tablet, and runs only if they press Run in the next {Config.ConfirmSeconds} s. "

@@ -14,6 +14,8 @@ internal enum FrameKind : uint
     End = 3,      // The hand left the mouth: that's the whole question. Id = the turn.
     Answer = 4,   // A tablet press for a confirmation. Id = the confirmation, On = run it.
     Pick = 5,     // A tablet press for a choice. Id = the choice, Text = the option picked (empty: none of them).
+    SelfBifrost = 6, // The arms-up-and-clap gesture: open the Bifrost on me.
+    BifrostTo = 7,   // From the Bifrost bridge, pointed and pulled the trigger: take me down there. Text = "x y z".
     // Server to client.
     Voice = 8,    // A chunk of the reply's audio (24 kHz ADPCM).
     Done = 9,     // The reply is finished.
@@ -21,8 +23,9 @@ internal enum FrameKind : uint
     Status = 11,  // A short line to log and show: refused, thinking, or something went wrong. On = it's an error.
     Choice = 12,  // Offer options on the tablet and send a Pick. Id = the choice, Text = the question, then one option a line.
     Show = 13,    // Show information on the tablet. Text = a title, then one line each.
-    Lift = 14,    // The Bifrost carries you up (On) before a teleport, or lowers you (not On) after. Id = ms, Text = metres (and a floor height to land on).
+    Lift = 14,    // The Bifrost carries you up (On), or (not On, sent before the teleport) holds you on arrival until the ground loads, then lowers you. Id = ms, Text = metres (0: hold in place).
     Admin = 15,   // You can use Heimdall here (On), or not: the tablet app shows only for admins.
+    Bridge = 16,  // You're on the Bifrost bridge (On): aim to go down. Text = the bridge's height.
 }
 
 internal struct Frame
@@ -97,11 +100,13 @@ internal static class Wire
 
     private static void Handle(Player owner, IPlayer sender, Stream stream, Frame frame)
     {
-        stream.SerializeBits(ref frame.Kind, 4);
+        // Five bits: kinds 0 to 31 (both sides must agree on the width).
+        stream.SerializeBits(ref frame.Kind, 5);
         stream.SerializeUnsignedInt(ref frame.Id);
         stream.SerializeBool(ref frame.On);
         var kind = (FrameKind)frame.Kind;
-        if (kind is FrameKind.Confirm or FrameKind.Status or FrameKind.Choice or FrameKind.Show or FrameKind.Pick)
+        if (kind is FrameKind.Confirm or FrameKind.Status or FrameKind.Choice or FrameKind.Show or FrameKind.Pick or FrameKind.Lift
+            or FrameKind.BifrostTo or FrameKind.Bridge)
         {
             frame.Text = Fit(frame.Text ?? "");
             stream.SerializeString(ref frame.Text, Stream.StringEncoding.UTF8);

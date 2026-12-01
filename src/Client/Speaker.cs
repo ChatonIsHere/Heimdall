@@ -42,6 +42,15 @@ internal static class Speaker
         }
     }
 
+    // Plays on another device from the next reply on (the choice changed).
+    public static void Reopen()
+    {
+        Clear();
+        _out?.Dispose();
+        _out = null;
+        _failed = false;
+    }
+
     // Stops whatever is playing (a new question cuts the last answer off).
     public static void Clear()
     {
