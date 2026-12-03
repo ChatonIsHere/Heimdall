@@ -56,6 +56,7 @@ public class ServerMod : MelonMod
         if (!IsServer) return;
         MainThread.Run();
         Conversation.PumpAll();
+        Announce.Pump();
         Core.Guard("bifrost", Hall.Tick);
         if (Time.realtimeSinceStartup < _nextTidy) return;
         _nextTidy = Time.realtimeSinceStartup + 10f;

@@ -479,7 +479,7 @@ internal sealed class Conversation : IDisposable
         return output;
     }
 
-    private static int Rate(string mime)
+    public static int Rate(string mime)
     {
         var at = (mime ?? "").IndexOf("rate=", StringComparison.OrdinalIgnoreCase);
         return at >= 0 && int.TryParse(new string(mime.Substring(at + 5).TakeWhile(char.IsDigit).ToArray()), out int r) ? r : Wire.VoiceRate;

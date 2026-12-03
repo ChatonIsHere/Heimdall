@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -169,6 +170,18 @@ public static class Commands
         }
         _ = Hall.Take(player);
         return $"Opening the Bifrost for {player.UserInfo.Username}.";
+    }
+
+    [ServerOnly]
+    [Command("say", "Heimdall says a line to a player, or to everyone (all): on screen for everyone, out loud for those with the Heimdall client. Quote the text.")]
+    private static string Say(string who, string text)
+    {
+        var unknown = new List<string>();
+        var to = World.Resolve(new[] { who }, null, unknown).Where(p => p != null).ToList();
+        if (to.Count == 0) return unknown.Count > 0 ? $"No one online called {who}." : "No one is online.";
+        if (string.IsNullOrWhiteSpace(text)) return "Nothing to say.";
+        Announce.Say(to, text.Trim());
+        return $"Heimdall says to {string.Join(", ", to.Select(p => p.UserInfo.Username))}: {text.Trim()}";
     }
 
     [ServerOnly]
