@@ -36,7 +36,13 @@ internal static class Hall
     // Opens it (if it isn't) and returns where its floor is.
     public static Vector3 Open()
     {
-        if (Centre is { } open) return open;
+        // Already open: it counts as opened again, so it can't close on its empty time before the new arrivals land.
+        if (Centre is { } open)
+        {
+            _openedAt = Time.realtimeSinceStartup;
+            _emptySince = -1f;
+            return open;
+        }
         var at = Above();
         _where = at;
         Fx.Place(Key, "bifrost-bridge", at);
