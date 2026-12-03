@@ -173,7 +173,23 @@ public static class Commands
     }
 
     [ServerOnly]
-    [Command("say", "Heimdall says a line to a player, or to everyone (all): on screen for everyone, out loud for those with the Heimdall client. Quote the text.")]
+    [Command("bifrost-status", "For other mods: closed, or open x y z halfWidth halfLength (the bridge's middle and half sizes).")]
+    private static string BifrostStatus() => Hall.Status();
+
+    [ServerOnly]
+    [Command("bifrost-send", "Send everyone on the Bifrost bridge down to a point, spread in rings around it.")]
+    private static string BifrostSend(float x, float y, float z, float spread = 6f) => Hall.Send(new UnityEngine.Vector3(x, y, z), spread);
+
+    [ServerOnly]
+    [Command("bifrost-back", "Send everyone on the Bifrost bridge back where it took them from.")]
+    private static string BifrostBack() => Hall.Back();
+
+    [ServerOnly]
+    [Command("bifrost-keep", "A keeper is on the bridge (call every few seconds): without an admin or a keeper, it sends everyone back.")]
+    private static string BifrostKeep(Player player) => Hall.Keep(player);
+
+    [ServerOnly]
+    [Command("say","Heimdall says a line to a player, or to everyone (all): on screen for everyone, out loud for those with the Heimdall client. Quote the text.")]
     private static string Say(string who, string text)
     {
         var unknown = new List<string>();

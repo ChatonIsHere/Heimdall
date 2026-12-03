@@ -18,7 +18,10 @@ internal static class Hall
     private const float EmptySeconds = 20f, OpenSeconds = 45f;
     // Runeworks' bifrost-bridge at its normal size, running north and south (yaw 0).
     private const float HalfWidth = 4f, HalfLength = 60f, WallHeight = 2.5f;
-    private static float _openedAt, _emptySince = -1f, _nextCheck;
+    // Without an admin or a keeper on it: it waits SettleSeconds after opening, counts a keeper for KeepSeconds after
+    // their last call, then warns and sends everyone back WarnSeconds later.
+    private const float SettleSeconds = 10f, KeepSeconds = 6f, WarnSeconds = 15f;
+    private static float _openedAt, _emptySince = -1f, _nextCheck, _keptAt = -100f, _warnedAt = -1f;
     private static GameObject _floor;
     private static readonly Collider[] Found = new Collider[256];
 
@@ -40,7 +43,8 @@ internal static class Hall
         _floor = Colliders(at);
         Centre = at;
         _openedAt = Time.realtimeSinceStartup;
-        _emptySince = -1f;
+        _emptySince = _warnedAt = -1f;
+        _keptAt = -100f;
         Core.Log.Msg($"The Bifrost is open at {at.x:F0}, {at.y:F0}, {at.z:F0}.");
         return at;
     }
@@ -124,6 +128,102 @@ internal static class Hall
             if (kv.Key.PlayerController != null) kv.Key.PlayerController.ForceTeleportTo(kv.Value);
     }
 
+    // For other mods (Mjolnir's Hofund): "closed", or "open x y z halfWidth halfLength".
+    public static string Status()
+    {
+        if (Centre is not { } c) return "closed";
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        return string.Format(inv, "open {0:F2} {1:F2} {2:F2} {3:F2} {4:F2}", c.x, c.y, c.z, HalfWidth, HalfLength);
+    }
+
+    private static List<Player> OnBridgeNow() =>
+        Player.AllPlayers.OfType<Player>().Where(p => p?.PlayerController != null && IsOn(p.PlayerController.PlayerFeetPosition)).ToList();
+
+    // Everyone on the bridge down to the point: the first on it, the rest in rings 1.5 m apart within spread, each on the ground.
+    public static string Send(Vector3 point, float spread)
+    {
+        if (Centre == null) return "the Bifrost isn't open";
+        var going = OnBridgeNow();
+        if (going.Count == 0) return "nobody on the bridge";
+        var spots = new List<Vector3> { point };
+        for (float r = 1.5f; r <= Mathf.Max(spread, 1.5f); r += 1.5f)
+        {
+            int n = Mathf.FloorToInt(2f * Mathf.PI * r / 1.5f);
+            for (int i = 0; i < n; i++) spots.Add(point + Quaternion.Euler(0f, 360f * i / n, 0f) * Vector3.forward * r);
+        }
+        var to = new Dictionary<Player, Vector3>();
+        for (int i = 0; i < going.Count; i++)
+        {
+            var s = spots[i % spots.Count];
+            float y = Spot.Ground(new Vector3(s.x, point.y + 1.5f, s.z), out float g) ? g : point.y;
+            to[going[i]] = new Vector3(s.x, y + 0.2f, s.z);
+        }
+        return Go(to, "down the Bifrost");
+    }
+
+    // Everyone on the bridge back where the Bifrost took them from (the ground below, for anyone it didn't take).
+    public static string Back()
+    {
+        if (Centre == null) return "the Bifrost isn't open";
+        var going = OnBridgeNow();
+        if (going.Count == 0) return "nobody on the bridge";
+        var to = going.ToDictionary(p => p, p => Before.TryGetValue(p.UserInfo.Identifier, out var from) ? from : Below(p.PlayerController.PlayerFeetPosition));
+        return Go(to, "back down the Bifrost");
+    }
+
+    private static string Go(Dictionary<Player, Vector3> to, string how)
+    {
+        var names = string.Join(", ", to.Keys.Select(p => p.UserInfo.Username));
+        Core.Log.Msg($"Sent {names} {how}.");
+        Teleport(to);
+        return $"Sent {names} {how}.";
+    }
+
+    private static async void Teleport(Dictionary<Player, Vector3> to)
+    {
+        await Effects.BeforeTeleport(to.Keys.ToList(), p => to.TryGetValue(p, out var d) ? d : null);
+        foreach (var kv in to)
+            if (kv.Key.PlayerController != null) kv.Key.PlayerController.ForceTeleportTo(kv.Value);
+    }
+
+    private static Vector3 Below(Vector3 feet)
+    {
+        float y = Spot.Ground(feet - Vector3.up * 20f, out float g) ? g : feet.y - Config.BifrostHeight;
+        return new Vector3(feet.x, y + 0.5f, feet.z);
+    }
+
+    // A keeper (a Hofund holder, from Mjolnir) is on the bridge: it doesn't send people back while one keeps calling.
+    public static string Keep(Player p)
+    {
+        if (Centre == null) return "the Bifrost isn't open";
+        if (p.PlayerController == null || !IsOn(p.PlayerController.PlayerFeetPosition)) return $"{p.UserInfo.Username} isn't on the bridge";
+        _keptAt = Time.realtimeSinceStartup;
+        return $"{p.UserInfo.Username} keeps the Bifrost";
+    }
+
+    // With nobody to keep it (no admin, no keeper lately) the bridge warns, then sends everyone back.
+    private static void Unkept(List<Player> on, float now)
+    {
+        bool unkept = on.Count > 0 && now - _openedAt >= SettleSeconds && now - _keptAt > KeepSeconds && !on.Any(Access.Allowed);
+        if (!unkept)
+        {
+            _warnedAt = -1f;
+            return;
+        }
+        if (_warnedAt < 0f)
+        {
+            _warnedAt = now;
+            Announce.Say(on, $"The Bifrost has no keeper. In {WarnSeconds:F0} seconds it sends you back.");
+        }
+        else if (now - _warnedAt >= WarnSeconds)
+        {
+            // Counted as kept for a moment, so nobody is warned again while they're still going.
+            _warnedAt = -1f;
+            _keptAt = now;
+            Back();
+        }
+    }
+
     // On the open bridge (or just off its edges).
     public static bool IsOn(Vector3 feet) => Centre is { } c && OnIt(feet, c);
 
@@ -141,8 +241,9 @@ internal static class Hall
             return;
         }
         float now = Time.realtimeSinceStartup;
-        bool someone = Player.AllPlayers.OfType<Player>().Any(p => p?.PlayerController != null && OnIt(p.PlayerController.PlayerFeetPosition, c));
-        if (someone || now - _openedAt < OpenSeconds)
+        var on = OnBridgeNow();
+        Unkept(on, now);
+        if (on.Count > 0 || now - _openedAt < OpenSeconds)
         {
             _emptySince = -1f;
             return;
@@ -171,9 +272,7 @@ internal static class Hall
         {
             var pc = p?.PlayerController;
             if (pc == null || !OnIt(pc.PlayerFeetPosition, _where.Value)) continue;
-            var feet = pc.PlayerFeetPosition;
-            float y = Spot.Ground(feet - Vector3.up * 20f, out float g) ? g : feet.y - Config.BifrostHeight;
-            pc.ForceTeleportTo(new Vector3(feet.x, y + 0.5f, feet.z));
+            pc.ForceTeleportTo(Below(pc.PlayerFeetPosition));
             Core.Log.Msg($"Put {p.UserInfo.Username} down from where the Bifrost was.");
         }
     }

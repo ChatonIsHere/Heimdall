@@ -113,7 +113,8 @@ internal static class SelfBifrost
         var hand = (Palm(left) - head).sqrMagnitude >= (Palm(right) - head).sqrMagnitude ? left : right;
         var from = Palm(hand);
         var dir = from - head;
-        if (dir.magnitude < Reach)
+        // A hand holding something isn't pointing (Mjolnir's Hofund aims from the bridge itself).
+        if (dir.magnitude < Reach || (hand.Interactor != null && hand.Interactor.IsInteracting))
         {
             Laser(false);
             _wasPulling = false;
