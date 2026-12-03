@@ -12,7 +12,7 @@ answers out loud.
 - "Give me 40 stone." "Give me 100 iron ore in pouches." "Give me five apples, loose."
 - "Give me a medium metal handle." "Give me ten valyum ingots." It knows the names players and the [wiki](https://townshiptale.wiki.gg/) use, not just the game's own.
 - "Take me home" (your respawn point), "make this my home", "undo that", "clear up around me" (only what Heimdall made).
-- "Spawn three turabada around me." "Give me Stormbreaker" (with the Mjolnir mod).
+- "Spawn three turabada around me." "Give me Stormbreaker" (with the Runeforged mod, once called Mjolnir).
 
 A small speech recogniser (Vosk) listens for the name on your own PC, so nothing goes anywhere until you say it. It knows a few ways different voices come out ("haim doll",
 "hime dull", "hindle") and matches anything that sounds like Heimdall.

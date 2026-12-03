@@ -70,6 +70,16 @@ internal static class Catalog
         }
     }
 
+    // The legendary weapons mod's module: runeforged, or mjolnir (its older name); null without it.
+    public static string Legends
+    {
+        get
+        {
+            var names = ModuleNames.Split(',').Select(n => n.Trim().ToLowerInvariant()).ToList();
+            return new[] { "runeforged", "mjolnir" }.FirstOrDefault(names.Contains);
+        }
+    }
+
     public static string SafePaths => string.Join(", ", Config.SafeCommands);
 
     // The safe commands' lines.

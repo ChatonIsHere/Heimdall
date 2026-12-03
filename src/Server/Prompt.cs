@@ -53,8 +53,8 @@ Command modules: {Catalog.ModuleNames}. Safe (no tablet): {Catalog.SafePaths}.{W
     {
         var modules = Catalog.ModuleNames.ToLowerInvariant();
         var lines = new System.Collections.Generic.List<string>();
-        if (modules.Contains("mjolnir"))
-            lines.Add(@"""Mjolnir"" (said ""MYOL-neer"", often heard as ""mule near"", ""meal near"", ""mew near"", ""mjol near"", ""a meal now"", ""milner"", ""mielne"") is Thor's hammer: the mjolnir commands (binding, summoning). give with item Mjolnir or Stormbreaker makes that finished, bound legendary hammer. ""Stormbreaker"" is its axe-hammer; ""Worthy"", ""Thor"" and ""Stormrider"" are its skills on the Forging tree, after Heartcall: give them with heimdall skill.");
+        if (Catalog.Legends is { } legends)
+            lines.Add($@"""Mjolnir"" (said ""MYOL-neer"", often heard as ""mule near"", ""meal near"", ""mew near"", ""mjol near"", ""a meal now"", ""milner"", ""mielne"") is Thor's hammer: the {legends} commands (binding, summoning, the legendary weapons). give with item Mjolnir, Stormbreaker, Gungnir or Hofund makes that finished legendary weapon. ""Stormbreaker"" is its axe-hammer, ""Gungnir"" (GUNG-near) a spear, ""Hofund"" (HOE-fund) a gold great sword; ""Worthy"", ""Thor"" and ""Stormrider"" are its skills on the Forging tree, after Heartcall: give them with heimdall skill.");
         if (modules.Contains("runeworks")) lines.Add(@"""Runeworks"" (rune works): the effects commands.");
         if (modules.Contains("reel"))
             lines.Add(@"""Clip that"", ""save that"" (the last 30 seconds of their view): run reel clip <their id>. An admin turns instant replay on in Reel's tablet app.");

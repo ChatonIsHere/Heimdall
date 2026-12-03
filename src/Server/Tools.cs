@@ -299,12 +299,14 @@ internal static class Tools
         return Result("Forgotten.");
     }
 
-    // Mjolnir's legendary hammers: made by its own command, finished and bound, when that mod is here.
+    // Runeforged's legendary weapons (Mjolnir, its older name, on servers that still run it): made by its own
+    // command, finished and bound, when that mod is here.
     private static string Legend(string item)
     {
         var key = new string((item ?? "").ToLowerInvariant().Where(char.IsLetter).ToArray());
-        if (!Catalog.ModuleNames.Split(',').Any(m => m.Trim().Equals("mjolnir", StringComparison.OrdinalIgnoreCase))) return null;
-        return key.Contains("stormbreaker") ? "stormbreaker" : key.Contains("mjolnir") || key.Contains("thorshammer") ? "mjolnir" : null;
+        if (Catalog.Legends == null) return null;
+        return new[] { "stormbreaker", "gungnir", "hofund" }.FirstOrDefault(key.Contains)
+            ?? (key.Contains("mjolnir") || key.Contains("thorshammer") ? "mjolnir" : null);
     }
 
     private static async Task<JObject> GiveLegend(Conversation c, JObject args, string legend)
@@ -313,7 +315,7 @@ internal static class Tools
         var who = Targets(c, args, unknown);
         if (who.Count == 0) return Result($"No one online matches {string.Join(", ", unknown)}.");
         var done = new List<string>();
-        foreach (var p in who) done.Add(await Catalog.Run($"mjolnir unique {p.UserInfo.Identifier} {legend}"));
+        foreach (var p in who) done.Add(await Catalog.Run($"{Catalog.Legends} unique {p.UserInfo.Identifier} {legend}"));
         return Quiet(Result(string.Join(" ", done) + (unknown.Count > 0 ? $" Nobody online matched {string.Join(", ", unknown)}." : "")),
             who.Contains(c.Player) && unknown.Count == 0);
     }

@@ -50,7 +50,8 @@ internal static class Config
             "player teleport, player list, player list-detailed, player detailed, player count, player list-stats, "
             + "player check-stat, player get-home, player set-stat, player modify-stat, player message, player god-mode, "
             + "world caves teleport, world forest teleport, world forest list, time, help, spawn find, spawn package list, "
-            + "heimdall places, heimdall where, mjolnir bind, mjolnir summon, mjolnir unique, reel clip",
+            + "heimdall places, heimdall where, mjolnir bind, mjolnir summon, mjolnir unique, "
+            + "runeforged bind, runeforged summon, runeforged unique, reel clip",
             description: "Console commands (by their start) that run without asking. Others are confirmed out loud, or on the tablet (TabletWords).");
         _tablet = c.CreateEntry("TabletWords", "delete, remove, destroy, kill, ban, kick, wipe, reset, clear, damage, restart, shutdown, stop, role, roles, whitelist, permission, permissions",
             description: "Commands with any of these words always wait for Run on the tablet; other unsafe ones are confirmed out loud.");
