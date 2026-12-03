@@ -11,7 +11,7 @@ internal static class SelfBifrost
     // The pose: each hand this far above level from the head, give or take Slack, both arms this far apart, held this
     // long. Then the clap has to come within ClapWithin seconds.
     private const float Raise = 45f, Apart = 90f, Slack = 22f, HoldSeconds = 2f, ClapWithin = 3f, Clap = 0.18f;
-    // Aiming: the hand must be held out this far from the head; hits this close to the bridge's height are the bridge.
+    // Aiming: the hand must be held out this far in front of or beside the head; hits this close to the bridge's height are the bridge.
     private const float Reach = 0.4f, BridgeBand = 15f, Range = 800f;
     // Pointing more than this far above level means "back where I was".
     private const float UpAngle = 55f;
@@ -106,20 +106,30 @@ internal static class SelfBifrost
             Laser(false);
             return;
         }
-        // The hand held furthest out points, from the eye through the hand.
+        // A hand held out in front points, from the eye through the hand: the one pulling its trigger, else the one
+        // held furthest out or up (an arm hanging at your side is far from the head too, but neither).
         var head = pc.Head.position;
-        var left = pc.LeftController;
-        var right = pc.RightController;
-        var hand = (Palm(left) - head).sqrMagnitude >= (Palm(right) - head).sqrMagnitude ? left : right;
-        var from = Palm(hand);
-        var dir = from - head;
-        // A hand holding something isn't pointing (Mjolnir's Hofund aims from the bridge itself).
-        if (dir.magnitude < Reach || (hand.Interactor != null && hand.Interactor.IsInteracting))
+        Controller hand = null;
+        float best = 0f;
+        foreach (var c in new[] { pc.LeftController, pc.RightController })
+        {
+            // A hand holding something isn't pointing (Mjolnir's Hofund aims from the bridge itself).
+            if (c == null || (c.Interactor != null && c.Interactor.IsInteracting)) continue;
+            // Held out, or raised above the head (pointing up to go back).
+            var d = Palm(c) - head;
+            float reach = Vector3.ProjectOnPlane(d, Vector3.up).magnitude + Mathf.Max(0f, d.y);
+            if (reach < Reach) continue;
+            float score = reach + (Pulling(c) ? 10f : 0f);
+            if (score > best) (best, hand) = (score, c);
+        }
+        if (hand == null)
         {
             Laser(false);
             _wasPulling = false;
             return;
         }
+        var from = Palm(hand);
+        var dir = from - head;
         dir.Normalize();
         // Pointing up: back where the Bifrost took us from. Otherwise down to where the laser lands.
         bool up = Mathf.Asin(Mathf.Clamp(dir.y, -1f, 1f)) * Mathf.Rad2Deg > UpAngle;
@@ -127,7 +137,7 @@ internal static class SelfBifrost
         bool found = !up && Ground(from, dir, out at);
         if (up) Laser(true, from, from + dir * 20f, true, Gold);
         else Laser(true, from, found ? at : from + dir * 60f, found, found ? Cyan : Red);
-        bool pulling = hand.PlayerInput?.RawInput != null && hand.PlayerInput.RawInput.GrabAssist.State;
+        bool pulling = Pulling(hand);
         if (pulling && !_wasPulling && (up || found))
         {
             _onBridge = false;
@@ -156,6 +166,8 @@ internal static class SelfBifrost
         return best < float.MaxValue;
     }
 
+    private static bool Pulling(Controller c) => c.PlayerInput?.RawInput != null && c.PlayerInput.RawInput.GrabAssist.State;
+
     private static Vector3 Palm(Controller c) => c == null ? Vector3.zero : c.GripPoint != null ? c.GripPoint.position : c.transform.position;
 
     // The laser and a dot where it lands: cyan when there's somewhere to go, faint red when there isn't, gold pointing
@@ -173,10 +185,9 @@ internal static class SelfBifrost
             var go = new GameObject("Heimdall Bifrost laser");
             Object.DontDestroyOnLoad(go);
             _laser = go.AddComponent<LineRenderer>();
-            _laser.material = new Material(Shader.Find("Sprites/Default"));
+            _laser.material = new Material(Shader.Find("Sprites/Default")) { hideFlags = HideFlags.DontUnloadUnusedAsset };
             _laser.positionCount = 2;
-            _laser.startWidth = 0.012f;
-            _laser.endWidth = 0.06f;
+            _laser.startWidth = 0.02f;
             _laser.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             _laser.receiveShadows = false;
             var dot = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -191,6 +202,8 @@ internal static class SelfBifrost
         _laser.endColor = new Color(colour.r, colour.g, colour.b, colour.a * 0.6f);
         _laser.SetPosition(0, from);
         _laser.SetPosition(1, to);
+        // Far ends would be thinner than a pixel: it widens with distance.
+        _laser.endWidth = Mathf.Max(0.05f, Vector3.Distance(from, to) * 0.004f);
         _dot.gameObject.SetActive(good);
         _dot.position = to;
         _dot.localScale = Vector3.one * Mathf.Max(0.3f, Vector3.Distance(from, to) * 0.012f);
