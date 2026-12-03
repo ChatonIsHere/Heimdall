@@ -185,6 +185,17 @@ public static class Commands
     }
 
     [ServerOnly]
+    [Command("skill", "Give a player a skill by name (and the skills it needs first), without spending points. Any tree's, mods' skills too.")]
+    private static string Skill(Player player, string name)
+    {
+        if (player.ProgressionManager == null) return $"{player.UserInfo.Username} has no skills to change.";
+        var slot = Skills.Find(name);
+        if (slot == null) return $"No skill called {name}. Skills: {Skills.Names()}.";
+        var got = Skills.Unlock(player, slot);
+        return got.Count > 0 ? $"{player.UserInfo.Username} now has {string.Join(", ", got)} ({slot.Path})." : $"{player.UserInfo.Username} already has {slot.Name}.";
+    }
+
+    [ServerOnly]
     [Command("commands", "The command list the assistant gets (built again, for after a mod adds commands).")]
     private static string ListCommands()
     {
