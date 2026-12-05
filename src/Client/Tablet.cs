@@ -36,7 +36,7 @@ internal static class Tablet
         _pick = pick;
         // A bubble of its own on the tablet, with the mod's icon (the text shows if the picture can't). Added now: the
         // wheel is built once, when the body spawns, before the server can say who's an admin.
-        TabletUI.Wheel.App("Heimdall", "HMD", Home).Image("Heimdall.Tablet.png", "Heimdall");
+        DoxBox.Bubble().App("Heimdall", "HMD", Home).Image("Heimdall.Tablet.png", "Heimdall");
     }
 
     private static bool _admin;
