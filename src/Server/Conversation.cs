@@ -52,6 +52,14 @@ internal sealed class Conversation : IDisposable
     // Choices waiting on the tablet, by id: the question, until when.
     private readonly Dictionary<uint, (string question, float until)> _choices = new();
     private readonly HashSet<string> _cancelled = new();
+    // This turn wasn't meant for Heimdall: no reply goes out.
+    private bool _ignored;
+    // Choices on the tablet when this turn started: a spoken answer settles them.
+    private List<uint> _answering = new();
+    // Heimdall's last reply (a question means short answers are expected).
+    private string _lastSaid = "";
+    // The last few exchanges and what ran, for the local model.
+    public readonly List<string> Recent = new();
     private readonly StringBuilder _heard = new(), _said = new();
     private readonly List<short> _voice = new();
     private int _predictor, _index;
@@ -98,6 +106,8 @@ internal sealed class Conversation : IDisposable
         _inTurn = true;
         _calledThisTurn = false;
         _retried = false;
+        _ignored = false;
+        _answering = _choices.Keys.ToList();
         _question.Clear();
         _recording.Clear();
         _heard.Clear();
@@ -156,6 +166,8 @@ internal sealed class Conversation : IDisposable
         _inTurn = true;
         _calledThisTurn = false;
         _retried = false;
+        _ignored = false;
+        _answering = _choices.Keys.ToList();
         _question.Clear();
         _heard.Clear().Append(text);
         _said.Clear();
@@ -178,7 +190,38 @@ internal sealed class Conversation : IDisposable
         uint id = ++_nextConfirm;
         _choices[id] = (question, Time.realtimeSinceStartup + Config.ConfirmSeconds);
         Wire.SendTo(Player, new Frame { Kind = (uint)FrameKind.Choice, Id = id, Text = (question ?? "") + "\n" + string.Join("\n", options) });
-        return "On their tablet now; their pick will come as a message.";
+        return $"On their tablet: \"{question}\" ({string.Join(", ", options)}). Ask it out loud now, in a few words; they answer by voice or on the tablet.";
+    }
+
+    // The choices this turn answered out loud leave the tablet.
+    private void Settle()
+    {
+        foreach (var id in _answering)
+            if (_choices.Remove(id)) Wire.SendTo(Player, new Frame { Kind = (uint)FrameKind.Dismiss, Id = id });
+        _answering.Clear();
+    }
+
+    // The words weren't meant for Heimdall: nothing more is said this turn.
+    public JObject Ignore()
+    {
+        _ignored = true;
+        _voice.Clear();
+        var keep = _outgoing.Where(f => f.Kind != (uint)FrameKind.Voice).ToList();
+        _outgoing.Clear();
+        foreach (var f in keep) _outgoing.Enqueue(f);
+        return new JObject { ["result"] = "Ignored.", ["quiet"] = true };
+    }
+
+    // Heimdall's last reply asked whether to run a command ("Run time future 2h?").
+    public bool AskedToRun => _lastSaid.StartsWith("Run", StringComparison.OrdinalIgnoreCase) && _lastSaid.TrimEnd().EndsWith("?");
+
+    // A short answer is expected: Heimdall just asked something, or a choice is waiting.
+    private bool Answering => _lastSaid.TrimEnd().EndsWith("?") || _choices.Count > 0;
+
+    public void Remember(string line)
+    {
+        Recent.Add(line.Length > 300 ? line.Substring(0, 300) + "..." : line);
+        if (Recent.Count > 8) Recent.RemoveAt(0);
     }
 
     // The oldest choice on the tablet, for answering from the console. 0 when there's none.
@@ -189,9 +232,9 @@ internal sealed class Conversation : IDisposable
         LastUsed = Time.realtimeSinceStartup;
         if (!_choices.TryGetValue(id, out var choice)) return;
         _choices.Remove(id);
-        Tell(string.IsNullOrEmpty(option)
-            ? $"(The tablet) For \"{choice.question}\" they picked none of the options, or have no tablet. Ask out loud."
-            : $"(The tablet) For \"{choice.question}\" they picked: {option}. Go on with that.", respond: true);
+        // "I'll say it": their spoken answer is the next question.
+        if (string.IsNullOrEmpty(option)) Tell($"(The tablet) For \"{choice.question}\" they'll answer out loud.", respond: false);
+        else Tell($"(The tablet) For \"{choice.question}\" they picked: {option}. Go on with that.", respond: true);
     }
 
     // Puts information on the player's tablet.
@@ -251,7 +294,10 @@ internal sealed class Conversation : IDisposable
     private void Expire()
     {
         foreach (var id in _choices.Where(p => Time.realtimeSinceStartup > p.Value.until).Select(p => p.Key).ToList())
+        {
             _choices.Remove(id);
+            Wire.SendTo(Player, new Frame { Kind = (uint)FrameKind.Dismiss, Id = id });
+        }
         foreach (var id in _confirms.Where(p => Time.realtimeSinceStartup > p.Value.Until).Select(p => p.Key).ToList())
             _confirms.Remove(id);
     }
@@ -263,6 +309,7 @@ internal sealed class Conversation : IDisposable
         if (respond)
         {
             _inTurn = true;
+            _ignored = false;
             _calledThisTurn = false;
             _heard.Clear().Append(text);
             _said.Clear();
@@ -296,6 +343,7 @@ internal sealed class Conversation : IDisposable
         var live = _live;
         live.Received += m => { if (_live == live) Handle(m); };
         live.Closed += why => { if (_live == live) Lost(why); };
+        Local.Warm(this);
         var setup = Prompt.Setup(Player);
         if (Config.Debug) Core.Log.Msg($"Gemini setup for {Player.UserInfo.Username}: {setup.ToString().Length} characters.");
         live.Open(key, setup).ContinueWith(t =>
@@ -370,6 +418,17 @@ internal sealed class Conversation : IDisposable
         _waiting = _replyComing = false;
         _inTurn = false;
         _question.Clear();
+        if (_ignored)
+        {
+            // Not for Heimdall: logged and noted on the tablet, never spoken.
+            Core.Log.Msg($"{Player.UserInfo.Username}: \"{OneLine(_heard)}\" -> ignored (not meant for Heimdall)");
+            Wire.SendTo(Player, new Frame { Kind = (uint)FrameKind.Status, Text = $"You: {OneLine(_heard)}\n(Ignored: not meant for Heimdall.)" });
+            if (_closeAfterTurn) Close();
+            return;
+        }
+        if (_heard.Length > 0) Settle();
+        _lastSaid = OneLine(_said);
+        Remember($"They said: {OneLine(_heard)} / Heimdall said: {_lastSaid}");
         Core.Log.Msg($"{Player.UserInfo.Username}: \"{OneLine(_heard)}\" -> \"{OneLine(_said)}\"");
         // The exchange on the tablet's home page, so a misheard question is easy to spot.
         if (_said.Length > 0)
@@ -386,11 +445,23 @@ internal sealed class Conversation : IDisposable
         _calledThisTurn = true;
         bool action = Tools.Actions.Contains(name);
         if (!action) _replyComing = true;
-        JObject result;
+        JObject result = null;
         try
         {
             Core.Log.Msg($"{Player.UserInfo.Username}'s assistant calls {name} {args.ToString(Newtonsoft.Json.Formatting.None)}");
-            result = await Tools.Run(this, name, args);
+            if (action && name != "ignore")
+            {
+                // One stray word ("pound", "firme") isn't a request, unless it answers Heimdall's question. The rest of
+                // the words may still be on their way, so wait a moment before deciding.
+                if (Sound.WordCount(_heard.ToString()) == 1 && !Answering) await Task.Delay(400);
+                if (Sound.WordCount(_heard.ToString()) == 1 && !Answering)
+                {
+                    Core.Log.Msg($"Not running {name}: \"{OneLine(_heard)}\" is one stray word.");
+                    result = Ignore();
+                }
+                else Settle();
+            }
+            result ??= await Tools.Run(this, name, args);
         }
         finally
         {
@@ -412,6 +483,7 @@ internal sealed class Conversation : IDisposable
     // Reply audio to the player's game in chunks, resampled to 24 kHz if Gemini sent another rate.
     private void Voice(byte[] pcmBytes, int rate)
     {
+        if (_ignored) return;
         int n = pcmBytes.Length / 2;
         var samples = new short[n];
         Buffer.BlockCopy(pcmBytes, 0, samples, 0, n * 2);

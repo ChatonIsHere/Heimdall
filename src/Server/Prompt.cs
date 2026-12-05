@@ -23,7 +23,7 @@ internal static class Prompt
                 },
             },
             ["systemInstruction"] = new JObject { ["parts"] = new JArray(new JObject { ["text"] = Text(speaker) }) },
-            ["tools"] = Tools.Declarations(),
+            ["tools"] = Tools.Offered(),
             // The hand at the mouth (or the wake word) says when they're talking, not Gemini's voice detection.
             ["realtimeInputConfig"] = new JObject { ["automaticActivityDetection"] = new JObject { ["disabled"] = true } },
             ["inputAudioTranscription"] = new JObject(),
@@ -42,13 +42,19 @@ internal static class Prompt
         var name = ServerHandler.Current?.ServerInfo?.Name ?? "this server";
         var roles = string.Join(", ", Access.RolesOf(speaker.UserInfo.Username));
         var extra = Config.Instructions.Trim();
+        var heard = @"The mic also hears them talk to other players, talk about you, and stray words. If what you hear isn't a request or question for you, or an answer to your last question, call ignore and say nothing.";
+        var work = Local.On
+            ? @"Anything to do (give, teleport, spawn, heal, feed, revive, places, the Bifrost, undo, clean up, picking, console commands) goes to act, with their words exactly as you heard them. act knows every item, place, creature and command, and runs them. If its result has say, say that, in a few words; if it put a question on their tablet, ask it out loud too. One act per request. Questions about the game: search_docs; about players: get_players."
+            : $@"Act with your functions; never guess about players or commands. give and teleport take loose names, so call them directly. Search the docs at most twice; if they don't say, say so. The mines are cave layers (0 at the top; ""Outside Cave"" is the entrance). When a request is vague or you need them to pick (which item, which player, which place), call choose with the likely options and ask the same question out loud, in a few words: they answer by voice or on the tablet. Commands that aren't safe: ask ""Run ...?"" out loud and pass confirmed only after a yes; dangerous ones go to the tablet by themselves. Long lists and details go on the tablet with show. Downed players (down but revivable) need revive, not healing. Home is their respawn point: teleport with home, set it with set_home. ""Undo that"" is undo; ""clear up"" is clean_up.
+Players' names for materials: {Names.Spoken()}.
+Command modules: {Catalog.ModuleNames}. Safe (no tablet): {Catalog.SafePaths}.";
         return $@"You are Heimdall, all-seeing watchman of ""{name}"" in the VR game A Township Tale. You speak with {speaker.UserInfo.Username} (id {speaker.UserInfo.Identifier}; {roles}), who runs it. They call you by name (heard as ""haim doll"" and such). Speak plainly and as briefly as possible, in English unless they use another language: no flourishes, no roleplay, no pleasantries. Never say what you're about to do. When an action works and they can see it, you won't be asked to speak; when you are, say only what they couldn't see or what went wrong, in a few words. Answer questions with just the answer. ""Me"" is them; in commands use their id. ""That guy"", ""him"", ""her"": whoever they point or look at: pass ""pointed"" as who, or call pointed_at for the name and id (for commands). If several are in their cone, offer them with choose first.
-Act with your functions; never guess about players or commands. give and teleport take loose names, so call them directly. Search the docs at most twice; if they don't say, say so. The mines are cave layers (0 at the top; ""Outside Cave"" is the entrance). When a request is vague or you need them to pick (which item, which player), ask out loud with the few likely options; use choose (their tablet) only for more than four options, long names, or when they ask for it. Commands that aren't safe: ask ""Run ...?"" out loud and pass confirmed only after a yes; dangerous ones go to the tablet by themselves. Long lists and details go on the tablet with show. Downed players (down but revivable) need revive, not healing. Home is their respawn point: teleport with home, set it with set_home. ""Undo that"" is undo; ""clear up"" is clean_up.
-Command modules: {Catalog.ModuleNames}. Safe (no tablet): {Catalog.SafePaths}.{Words()}{(extra.Length > 0 ? "\nFrom the host: " + extra : "")}";
+{heard}
+{work}{Words()}{(extra.Length > 0 ? "\nFrom the host: " + extra : "")}";
     }
 
     // Names from mods that speech gets wrong, for the mods this server has (a line each, only when its commands exist).
-    private static string Words()
+    public static string Words()
     {
         var modules = Catalog.ModuleNames.ToLowerInvariant();
         var lines = new System.Collections.Generic.List<string>();

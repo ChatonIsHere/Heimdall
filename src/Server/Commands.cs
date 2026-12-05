@@ -58,8 +58,23 @@ public static class Commands
         var setup = Prompt.Setup(player);
         var file = Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "Heimdall", "prompt.json");
         File.WriteAllText(file, setup.ToString());
-        int text = Prompt.Text(player).Length, tools = Tools.Declarations().ToString(Newtonsoft.Json.Formatting.None).Length;
+        int text = Prompt.Text(player).Length, tools = Tools.Offered().ToString(Newtonsoft.Json.Formatting.None).Length;
         return $"Instructions {text} characters, tools {tools} (about {(text + tools) / 4} tokens together). Written to {file}.";
+    }
+
+    [ServerOnly]
+    [Command("local", "Hand a request to the local model as a player would (no voice): what it calls runs, and the reply is shown. No text: write its fixed context to UserData/Heimdall/local-context.txt.")]
+    private static async System.Threading.Tasks.Task<string> AskLocal(Player player, string text = "")
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            var context = Local.Context();
+            var file = Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "Heimdall", "local-context.txt");
+            File.WriteAllText(file, context);
+            return $"Local context {context.Length} characters (about {context.Length / 4} tokens). Written to {file}.";
+        }
+        if (!Local.On) return "LocalEndpoint is empty: the local model is off.";
+        return (await Local.Act(Conversation.For(player), text)).ToString(Newtonsoft.Json.Formatting.None);
     }
 
     [ServerOnly]

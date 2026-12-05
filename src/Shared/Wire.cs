@@ -26,6 +26,7 @@ internal enum FrameKind : uint
     Lift = 14,    // The Bifrost carries you up (On), or (not On, sent before the teleport) holds you on arrival until the ground loads, then lowers you. Id = ms, Text = metres (0: hold in place).
     Admin = 15,   // You can use Heimdall here (On), or not: the tablet app shows only for admins.
     Bridge = 16,  // You're on the Bifrost bridge (On): aim to go down. Text = the bridge's height.
+    Dismiss = 17, // A choice was answered out loud: take it off the tablet. Id = the choice.
 }
 
 internal struct Frame

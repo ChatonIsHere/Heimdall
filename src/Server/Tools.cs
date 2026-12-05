@@ -37,7 +37,7 @@ internal static class Tools
     // Actions whose result the speaker usually sees for themselves (an item in hand, being somewhere else, a tablet):
     // a result marked quiet goes back SILENT, and the model doesn't speak (or bill) a reply. (Declaring them
     // non-blocking as well made the model repeat calls, so they stay ordinary calls.)
-    public static readonly HashSet<string> Actions = new() { "teleport", "open_bifrost", "give", "spawn_creatures", "undo", "clean_up", "set_home", "set_stats", "revive", "save_place", "choose", "show", "run_command" };
+    public static readonly HashSet<string> Actions = new() { "teleport", "open_bifrost", "give", "spawn_creatures", "undo", "clean_up", "set_home", "set_stats", "revive", "save_place", "choose", "show", "run_command", "ignore", "act" };
 
     // A result the speaker can see for themselves: no spoken reply.
     private static JObject Quiet(JObject result, bool quiet = true)
@@ -52,6 +52,18 @@ internal static class Tools
 
     private static bool AllSeen(Conversation c, IEnumerable<Player> who, float within = 30f) =>
         who.All(p => p == c.Player || Seen(c, World.Feet(p), within));
+
+    // What the voice model gets: with a local model, act and the lookups (act does the rest).
+    public static JArray Offered()
+    {
+        var all = Declarations();
+        var functions = (JArray)all[0]["functionDeclarations"];
+        foreach (var f in functions.Cast<JObject>().ToList())
+            if (Local.On ? !Local.Spoken.Contains((string)f["name"]) : (string)f["name"] == "act") f.Remove();
+        return all;
+    }
+
+    public static IEnumerable<JObject> Functions() => Declarations()[0]["functionDeclarations"].Cast<JObject>();
 
     // Short descriptions on purpose: every turn of a Live session bills the whole setup again.
     public static JArray Declarations() => new()
@@ -129,7 +141,8 @@ internal static class Tools
                     ["mark"] = P("BOOLEAN", "Leave a rune circle there that everyone sees, until it's forgotten. Only when asked."),
                 }, "name"),
                 Fn("forget_place", "Delete a saved place.", new JObject { ["name"] = P("STRING", "Name.") }, "name"),
-                Fn("choose", "Offer options on the speaker's tablet (2-6); their pick comes back as a message. Say the question too.",
+                Fn("choose", "Ask them to pick (2-6 options): the options go on their tablet, and you ask the question out loud too. "
+                    + "They answer by voice or on the tablet.",
                     new JObject
                     {
                         ["question"] = P("STRING", "Short."),
@@ -152,6 +165,13 @@ internal static class Tools
                 Fn("search_docs", "Search the game's documentation (TavernDocs): how things work, recipes, items, hosting.",
                     new JObject { ["query"] = P("STRING", "The question in a few words.") }, "query"),
                 Fn("server_info", "Server name, uptime, frame rate, memory, players, mods."),
+                Fn("ignore", "What you heard wasn't meant for you: talk to other players, talk about you, noise, a stray word. "
+                    + "Call it alone and say nothing."),
+                Fn("act", "Do what they asked: give, teleport, spawn, heal, feed, revive, places, the Bifrost, undo, clean up, choices, "
+                    + "console commands. It knows every item, place, creature and command.", new JObject
+                    {
+                        ["request"] = P("STRING", "Their words, exactly as you heard them."),
+                    }, "request"),
             },
         },
     };
@@ -183,6 +203,8 @@ internal static class Tools
                 "run_command" => await RunCommand(c, (string)args["command"], (string)args["reason"], args["confirmed"]?.Type == JTokenType.Boolean && (bool)args["confirmed"]),
                 "search_docs" => Result(await Docs.Search((string)args["query"])),
                 "server_info" => ServerInfo(),
+                "ignore" => c.Ignore(),
+                "act" => await Local.Act(c, (string)args["request"]),
                 _ => Result($"There's no function called {name}."),
             };
         }
@@ -220,7 +242,8 @@ internal static class Tools
     }
 
     // Shown on the tablet: they see it there.
-    private static JObject OnTablet(string text) => Quiet(Result(text), text.StartsWith("On their tablet") || text.StartsWith("Shown on"));
+    // A list shown needs no reply; a choice is asked out loud as well.
+    private static JObject OnTablet(string text) => Quiet(Result(text), text.StartsWith("Shown on"));
 
     private static async Task<JObject> Revive(Conversation c, JObject args)
     {
@@ -274,7 +297,8 @@ internal static class Tools
 
     private static List<Player> Targets(Conversation c, JObject args, List<string> unknown)
     {
-        var said = args["who"]?.Values<string>().ToList() ?? new List<string> { "me" };
+        // A list, or one name on its own ("me").
+        var said = args["who"] is JValue name ? new List<string> { (string)name } : args["who"]?.Values<string>().ToList() ?? new List<string> { "me" };
         var who = World.Resolve(said, c.Player, unknown, c.PointedPlayers);
         if (said.Any(w => PointWords.Contains((w ?? "").Trim())) && c.PointedPlayers is { Count: 1 } one) Effects.Mark(c.Player, one, numbered: false);
         return who;
@@ -332,7 +356,7 @@ internal static class Tools
             prefab = Items.Clear(what, ranked);
             if (prefab == null)
                 return Result(ranked.Count > 0
-                    ? $"Several creatures fit \"{what}\": {string.Join(", ", ranked.Select(x => x.prefab.name))}. Ask which (out loud), then spawn it."
+                    ? $"Several creatures fit \"{what}\": {string.Join(", ", ranked.Select(x => x.prefab.name))}. Offer them with choose, then spawn the one they pick."
                     : $"No creature is like \"{what}\". Creatures: {list}.");
         }
         var unknown = new List<string>();
@@ -370,11 +394,21 @@ internal static class Tools
     private static JObject FindItems(string query)
     {
         if (string.IsNullOrWhiteSpace(query)) return new JObject { ["groups"] = Items.Groups, ["materials"] = Items.MaterialText };
+        // Misheard material names put right first ("Valyrian ingot" is a Valyan one).
+        var heard = Items.Respell(query);
         // The names players use first ("metal handle"), then the closest game names.
-        var named = (Names.Items(query) ?? new List<string>()).Select(n => Items.Exact(n)).Where(p => p != null);
-        var found = named.Concat(Items.Ranked(query, 15).Select(x => x.prefab)).Distinct().Take(15).ToList();
-        return found.Count == 0 ? Result("No items like that.")
-            : new JObject { ["items"] = new JArray(found.Select(Items.Label)), ["materials"] = Items.MaterialText };
+        var found = new[] { heard, query }.Distinct().SelectMany(q =>
+        {
+            var rest = q;
+            var material = Items.SplitMaterial(ref rest);
+            var own = material != null ? Items.Exact(Items.Stem(material.name) + " " + rest) : null;
+            var named = (Names.Items(q) ?? new List<string>()).Select(n => Items.Exact(n)).Where(p => p != null);
+            return new[] { own }.Where(p => p != null).Concat(named).Concat(Items.Ranked(q, 15).Select(x => x.prefab));
+        }).Distinct().Take(15).ToList();
+        if (found.Count == 0) return Result("No items like that.");
+        var result = new JObject { ["items"] = new JArray(found.Select(Items.Label)), ["materials"] = Items.MaterialText };
+        if (heard != query) result["heard_as"] = heard;
+        return result;
     }
 
     // "full" is the stat's own maximum on that player's body.
@@ -591,7 +625,23 @@ internal static class Tools
         return body.PlayerFeetPosition + flat * 1.5f;
     }
 
+    // Gives; when the names don't fit anything, tries again with misheard material names put right.
     private static JObject Give(Conversation c, JObject args)
+    {
+        var result = GiveAs(c, args);
+        var text = (string)result["result"] ?? "";
+        if (!text.StartsWith("Several items fit") && !text.StartsWith("No item is like") && !text.StartsWith("There's no material called"))
+            return result;
+        string item = (string)args["item"], material = (string)args["material"];
+        string heardItem = Items.Respell(item), heardMaterial = Items.Respell(material);
+        if (heardItem == item && heardMaterial == material) return result;
+        Core.Log.Msg($"give: \"{item}\" ({material ?? "no material"}) heard as \"{heardItem}\" ({heardMaterial ?? "no material"}).");
+        args["item"] = heardItem;
+        if (material != null) args["material"] = heardMaterial;
+        return GiveAs(c, args);
+    }
+
+    private static JObject GiveAs(Conversation c, JObject args)
     {
         var name = ((string)args["item"] ?? "").Trim();
         // "A metal handle" (or "coal", misheard) as a material: the Cool handles, whose metal is fixed.
@@ -612,13 +662,16 @@ internal static class Tools
             var named = Items.SplitMaterial(ref rest);
             var game = Names.Items(name);
             PhysicalMaterial folded = null;
-            if (game == null && named != null)
+            // The material's own item: "Valyan ingot" is the Evinon Steel Ingot.
+            if (game == null && named != null && Items.Exact(Items.Stem(named.name) + " " + rest) is { } own)
+                game = new List<string> { own.name };
+            else if (game == null && named != null)
             {
                 game = Items.Exact(rest) != null ? new List<string> { rest } : Names.Items(rest);
                 folded = named;
             }
             if (game?.Count > 1)
-                return Result($"Several items fit \"{name}\": {string.Join(", ", game)}. Offer them with choose (or ask), then give the one they pick.");
+                return Result($"Several items fit \"{name}\": {string.Join(", ", game)}. Offer them with choose, then give the one they pick.");
             if (game != null && Items.Exact(game[0]) is { } found)
             {
                 prefab = found;
@@ -640,7 +693,7 @@ internal static class Tools
             }
             else if (ranked.Count > 0)
                 return Result($"Several items fit \"{name}\": {string.Join(", ", ranked.Select(x => Items.Label(x.prefab)))}. "
-                    + "Offer the likely ones with choose (or ask), then give the one they pick.");
+                    + "Offer the likely ones with choose, then give the one they pick.");
             else return Result($"No item is like \"{name}\". Try find_items, or ask what it is.");
         }
         var unknown = new List<string>();

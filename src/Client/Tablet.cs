@@ -66,6 +66,15 @@ internal static class Tablet
     public static void Choice(uint id, string question, List<string> options) =>
         Add(new Item { Kind = Kind.Choice, Id = id, Title = question, Lines = options });
 
+    // A choice answered out loud: it leaves the queue (and the tablet closes if that was all it showed).
+    public static void Dismiss(uint id)
+    {
+        bool showing = Queue.Count > 0 && Queue[0].Kind == Kind.Choice && Queue[0].Id == id && TabletUI.IsShowing(Home);
+        if (Queue.RemoveAll(i => i.Kind == Kind.Choice && i.Id == id) == 0 || !showing) return;
+        if (Queue.Count > 0) TabletUI.GoHome();
+        else TabletUI.Close();
+    }
+
     public static void Info(string title, List<string> lines) =>
         Add(new Item { Kind = Kind.Info, Title = title, Lines = lines });
 
@@ -80,10 +89,10 @@ internal static class Tablet
 
     private static Page Home()
     {
-        if (!_admin) return new Page("HEIMDALL", "For this server's admins").Text("Heimdall answers this server's admins only.");
+        if (!_admin) return OnOff(new Page("HEIMDALL", "For this server's admins").Text("Heimdall answers this server's admins only."));
         if (Queue.Count == 0)
         {
-            var home = new Page("HEIMDALL", "Your last question");
+            var home = OnOff(new Page("HEIMDALL", "Your last question"));
             foreach (var line in _last.Split('\n')) home.Text(line);
             if (_lastInfo != null) home.Link("last list", _lastInfo.Title, () => InfoPage(_lastInfo, closing: false));
             WakeWord(home);
@@ -104,6 +113,14 @@ internal static class Tablet
         if (Queue.Count > 1) page.Text($"{Queue.Count - 1} more waiting");
         return page;
     }
+
+    // Heimdall on or off on this PC: off, nothing listens and the mic is closed.
+    private static Page OnOff(Page page) => page.Button(ClientConfig.On ? "Heimdall is on" : "Heimdall is off",
+        ClientConfig.On ? "listening for you; tap to turn off" : "not listening, mic closed; tap to turn on", () =>
+        {
+            ClientConfig.SetOn(!ClientConfig.On);
+            TabletUI.Refresh();
+        });
 
     // The wake word: on, waiting for a restart, downloading, or a button to download Vosk.
     private static void WakeWord(Page page)
