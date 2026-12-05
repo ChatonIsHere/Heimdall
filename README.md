@@ -10,7 +10,7 @@ answers out loud.
 - "Send him to the mines", "kill that guy", "give her an apple" while pointing at someone (or looking at them).
 - "Feed everyone in the forest." "Remember this spot as the farm." "Give me an apple."
 - "Give me 40 stone." "Give me 100 iron ore in pouches." "Give me five apples, loose."
-- "Give me a medium metal handle." "Give me ten valyum ingots." It knows the names players and the [wiki](https://townshiptale.wiki.gg/) use, not just the game's own.
+- "Give me a medium metal handle." "Give me ten valyum ingots." It knows the names players and the [wiki](https://townshiptale.wiki.gg/) use, not just the game's own, and names speech gets wrong ("Valyrian", "valium" and "Ebonsteel" are all Valyan).
 - "Take me home" (your respawn point), "make this my home", "undo that", "clear up around me" (only what Heimdall made).
 - "Spawn three turabada around me." "Give me Stormbreaker" (with the Runeforged mod, once called Mjolnir).
 
@@ -21,7 +21,11 @@ It runs on Google's Gemini Live API, which listens, decides and speaks in one go
 does the thinking. Your game sends nothing until it hears the name, and plays the answer to you alone. (Holding an
 empty hand to your mouth, where you'd eat, works too with `Gesture = true`.)
 
+Heimdall is off on each PC until you turn it on: press **Heimdall is off** on its tablet app, or set `On = true`. Off,
+nothing listens: no wake word, no talk button, no key, and the mic stays closed.
+
 Or double-press the trackpad (Index) or trigger (Touch) on an empty hand and speak, with no name needed (`TalkButton`).
+Or look up at the sky and speak (`SkyLook`, off by default); look away again before the next one.
 When Heimdall answers with a question ("which handle?"), it listens for your answer straight away. Both controllers buzz when it starts listening (`Buzz`).
 
 Teleports come with [Runeworks](https://github.com/ChatonIsHere/Runeworks) effects: the Bifrost comes down on each
@@ -44,7 +48,11 @@ with everyone near you on the bridge. Point up (a gold laser) and pull it to go 
 Heimdall keeps it short. When you can see the result (the item in your hand, being somewhere else, the tablet
 opening, someone appearing next to you), he says nothing at all, which also saves a turn of tokens. He speaks when
 something failed or happened out of your sight, such as sending someone far away somewhere else. He still asks when
-a request is unclear, usually with choices on the tablet.
+a request is unclear: out loud, with the choices on the tablet too. Answer either way and the other goes away.
+
+The mic hears more than questions. A cough, a click or a single stray word isn't sent or acted on, and when Heimdall
+hears you talking to someone else or about him, he ignores it and says nothing. The tablet's home page shows what was
+ignored.
 
 Downed players (knocked down, waiting for someone to revive them with crystals) can't be healed back up. Say "revive
 Bob": Heimdall completes the revive the way the crystals do, then tops their health up.
@@ -82,8 +90,8 @@ With [TabletUILib](https://github.com/SmoothieBrain/TabletUILib) on your game, H
 - **Run or Cancel** on dangerous commands (any word on the `TabletWords` list: kill, kick, ban, delete and so on), so a
   misheard "kick" never happens by itself. Other commands not on the `SafeCommands` list are asked out loud ("Run time
   future 2h?") and run on a spoken yes.
-- **Choices** with many or long options. A few short ones ("which handle?") are asked out loud. On the tablet, press
-  one, or press "none of these" and say it.
+- **Choices**, whenever Heimdall asks which one you mean. He asks out loud too: press one, say it, or press "none of
+  these" and say it. The first answer clears the other.
 - **Lists and details** it would rather show than read out.
 - **Your last question and its answer**, on the home page, so a mishearing is easy to spot.
 
@@ -132,11 +140,29 @@ Server (`[Heimdall]` in MelonPreferences.cfg):
 | `HistoryTokens` | `3000` | Conversation history kept, in tokens; every turn bills all of it. |
 | `IdleMinutes` | `5` | How long a conversation stays open, so follow-ups like "and Bob too" work. |
 | `ConfirmSeconds` | `60` | How long the tablet waits. |
+| `Aliases` | | Words speech gets wrong in item and material names, as heard=meant (`vallium=valyan`). Names that sound close are fixed without it. |
+| `LocalEndpoint` | | A self-hosted Ollama, such as `http://ollama:11434` (see below). Empty: Gemini does it all. |
+| `LocalModel` | `qwen3:30b-a3b` | The Ollama model. |
+| `LocalContext` | `24576` | Its context size in tokens (`num_ctx`). |
+| `LocalKeepAlive` | `30m` | How long Ollama keeps it loaded after a request. |
+| `LocalTimeout` | `120` | Seconds to wait for it. |
 | `Debug` | `false` | Log every message to and from Gemini (without audio). |
 
 Client: `WakeWord` (on), `WakeWords` (Heimdall), `WakeSpellings` (other ways it's heard), `WakeLearned` (spellings it learnt from your voice), `WakeLog` (log what the
-listener hears, on your PC only, to add spellings), `Enabled`, `Reach` (how close to the mouth, 0.08 m), `Microphone` (empty: the voice chat one), `Volume`,
+listener hears, on your PC only, to add spellings), `On` (off), `SkyLook` (off) and `SkyAngle` (55 degrees above the horizon), `Reach` (how close to the mouth, 0.08 m), `Microphone` (empty: the voice chat one), `Volume`,
 `Chimes`, `Buzz`, `TalkButton` (DoubleTap or Off), `Cue` (the rune circle over your hand, off), and `Key` for flat screen (hold to talk).
+
+## Self-hosted model
+
+Gemini works from a small prompt, since every turn bills all of it. With `LocalEndpoint` set, Gemini still listens
+and speaks, but hands each request to a model on your own Ollama, which has everything in its context: every item,
+the names players use, materials, creatures, places, console commands and your `Instructions`. It answers with the
+actions to run. It's slower (several seconds a request on a CPU, more when the model has to load) and sees the whole
+lists. Ollama keeps the fixed part between requests, so only the first one after a load is slow. Use the same model
+and `LocalContext` as anything else on that Ollama, or they swap it in and out.
+
+`heimdall local <player>` writes the context it gets to `UserData/Heimdall/local-context.txt`; `heimdall local
+<player> <text>` hands it a request as that player, without voice.
 
 ## Console
 

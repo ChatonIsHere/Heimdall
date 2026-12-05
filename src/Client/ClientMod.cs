@@ -68,7 +68,12 @@ public class ClientMod : MelonMod
         Cue.Update();
         Lift.Tick();
         if (_tablet) VoskOnTablet();
-        if (!ClientConfig.Enabled || _refused) return;
+        if (!ClientConfig.On || _refused)
+        {
+            if (_on) TurnOff();
+            return;
+        }
+        _on = true;
         var local = Player.Current as Player;
         if (local == null || PlayerController.Current == null)
         {
@@ -87,8 +92,8 @@ public class ClientMod : MelonMod
             };
             Wake.Start();
         }
-        // The wake word needs the mic open all the time (one try: a failure is logged once, not every frame).
-        if (Wake.Running && !Mic.IsOpen && !_micFailed)
+        // The wake word and the sky look need the mic open all the time (one try: a failure is logged once, not every frame).
+        if ((Wake.Running || ClientConfig.SkyLook) && !Mic.IsOpen && !_micFailed)
         {
             Mic.KeepOpen = true;
             _micFailed = !Mic.Open();
@@ -127,16 +132,40 @@ public class ClientMod : MelonMod
         else if (_followUp && !Speaker.Busy) Listen(local, "answer");
         // Not while a question or a reply is going (it would hear itself through speakers).
         else if (Mic.Sending || Speaker.Busy) Wake.Reset();
+        else if (ClientConfig.SkyLook && Sky.Heard(PlayerController.Current, Fresh))
+        {
+            Wake.Reset();
+            Listen(local, "sky look");
+        }
         else if (Wake.Running && Wake.Feed(Fresh, out bool alone) is { } sentence) Ask(local, sentence, alone);
     }
 
     // Set when Heimdall's reply ended with a question.
     private static bool _followUp;
+    // Heimdall was on last frame.
+    private static bool _on;
+    // Listening for the answer to Heimdall's question (the tablet may answer it instead).
+    private static bool _answering;
+
+    // Turned off (or refused): stop listening and close the mic.
+    private static void TurnOff()
+    {
+        _on = false;
+        if (Gesture.Talking || _asking) Stop(Player.Current as Player);
+        _followUp = false;
+        _micFailed = false;
+        Mic.KeepOpen = false;
+        Mic.Stop();
+        Wake.Reset();
+        Cue.Done();
+        Core.Log.Msg(_refused ? "Heimdall stopped listening: it's for this server's admins." : "Heimdall is off: no wake word or talk button, and the mic is closed.");
+    }
 
     // Listens for a question without the wake word (the talk button, or an answer Heimdall asked for). It goes to the
     // server once there's speech, and ends after four quiet seconds if nothing is said.
     private static void Listen(Player local, string why)
     {
+        _answering = why == "answer";
         _followUp = false;
         if (!Mic.Begin())
         {
@@ -159,6 +188,7 @@ public class ClientMod : MelonMod
     // The wake word was heard: the sentence so far is the start of the question.
     private static void Ask(Player local, short[] sentence, bool alone)
     {
+        _answering = false;
         _followUp = false;
         if (!Mic.BeginWith(sentence)) return;
         _turn++;
@@ -208,9 +238,19 @@ public class ClientMod : MelonMod
         Core.Log.Msg("Stopped listening.");
     }
 
+    // A tablet press for a choice. Heimdall asked it out loud too: a pick ends the spoken side (listening for the
+    // answer stops if nothing was said yet), and "I'll say it" listens now.
     private static void Pick(uint id, string option)
     {
-        if (Player.Current is Player local) Wire.SendToServer(local, new Frame { Kind = (uint)FrameKind.Pick, Id = id, Text = option ?? "" });
+        if (Player.Current is not Player local) return;
+        Wire.SendToServer(local, new Frame { Kind = (uint)FrameKind.Pick, Id = id, Text = option ?? "" });
+        if (string.IsNullOrEmpty(option))
+        {
+            _followUp = true;
+            return;
+        }
+        _followUp = false;
+        if (_asking && _answering && !Mic.Voiced) Stop(local);
     }
 
     private static void Answer(uint id, bool run)
@@ -256,7 +296,10 @@ public class ClientMod : MelonMod
                 var choice = (f.Text ?? "").Split('\n').ToList();
                 Core.Log.Msg($"Choice on the tablet: {choice[0]} ({string.Join(" / ", choice.Skip(1))})");
                 if (_tablet) ChoiceOnTablet(f.Id, choice[0], choice.Skip(1).ToList());
-                else Pick(f.Id, ""); // No tablet: the assistant asks out loud instead.
+                break; // No tablet: Heimdall asks out loud as well.
+            case FrameKind.Dismiss:
+                // Answered out loud: the tablet's copy of the question goes.
+                if (_tablet) DismissOnTablet(f.Id);
                 break;
             case FrameKind.Lift:
                 Lift.Begin(f.On, f.Id / 1000f, float.TryParse(f.Text, System.Globalization.NumberStyles.Float,
@@ -325,6 +368,9 @@ public class ClientMod : MelonMod
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void ChoiceOnTablet(uint id, string question, List<string> options) => Tablet.Choice(id, question, options);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void DismissOnTablet(uint id) => Tablet.Dismiss(id);
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void InfoOnTablet(string title, List<string> lines) => Tablet.Info(title, lines);

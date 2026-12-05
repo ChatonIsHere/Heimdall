@@ -24,7 +24,10 @@ internal static class Mic
     private static int _predictor, _index;
     private static float _lastUsed;
     private static bool _listed, _voiced;
-    private static int _sinceVoiceCheck;
+    // The speech check: the next 25 ms step to look at, where speech started (-1: not yet), the last loud step, how many.
+    private static int _scanFrom, _firstLoud = -1, _lastLoud, _loudSteps;
+    // Speech, not a click, a cough or a breath: about 150 ms of it before anything is sent.
+    private const int MinLoudSteps = 6;
     private static long _sent;
     private static double _sumSquares;
     private static int _peak;
@@ -52,6 +55,8 @@ internal static class Mic
         return true;
     }
     public static bool IsOpen => Running;
+    // The question being recorded has had speech in it (so it went to the server).
+    public static bool Voiced => Sending && _voiced;
     private static bool Running => _wave != null || (_clip != null && UnityEngine.Microphone.IsRecording(_device));
 
     // False when no microphone could be opened (logged).
@@ -68,7 +73,8 @@ internal static class Mic
         _sumSquares = 0;
         _peak = 0;
         _voiced = false;
-        _sinceVoiceCheck = 0;
+        _scanFrom = _loudSteps = 0;
+        _firstLoud = -1;
         Sending = true;
         return true;
     }
@@ -163,28 +169,38 @@ internal static class Mic
         }
     }
 
-    // Looks for a 50 ms stretch loud enough to be speech in what came in since the last look. Once found, keeps
-    // the pre-roll before it and drops anything older (the hand reaching the mouth, a breath).
+    // Looks for speech in what came in since the last look: about 150 ms of 50 ms stretches loud enough, with no
+    // half-second gap. Once found, keeps the pre-roll before it and drops anything older (the hand reaching the mouth).
     private static bool HeardSpeech()
     {
-        const int window = Wire.MicRate / 20;
-        int level = ClientConfig.SpeechLevel;
-        for (int start = Math.Max(0, _sinceVoiceCheck - window); start + window <= Pending.Count; start += window / 2)
+        const int window = Wire.MicRate / 20, step = window / 2;
+        int level = ClientConfig.SpeechLevel, preRoll = (int)(PreRoll * Wire.MicRate);
+        int start = _scanFrom;
+        for (; start + window <= Pending.Count; start += step)
         {
             double sum = 0;
             for (int i = start; i < start + window; i++) sum += (double)Pending[i] * Pending[i];
-            if (Math.Sqrt(sum / window) < level) continue;
-            int keepFrom = Math.Max(0, start - (int)(PreRoll * Wire.MicRate));
-            Pending.RemoveRange(0, keepFrom);
+            if (Math.Sqrt(sum / window) < level)
+            {
+                // A lone click: forget it after half a second of quiet.
+                if (_firstLoud >= 0 && start - _lastLoud > Wire.MicRate / 2) (_firstLoud, _loudSteps) = (-1, 0);
+                continue;
+            }
+            if (_firstLoud < 0) _firstLoud = start;
+            _lastLoud = start;
+            if (++_loudSteps < MinLoudSteps) continue;
+            Pending.RemoveRange(0, Math.Max(0, _firstLoud - preRoll));
             return true;
         }
-        _sinceVoiceCheck = Pending.Count;
-        // Not speech yet: keep only the last pre-roll's worth while waiting.
-        int keep = (int)(PreRoll * Wire.MicRate) + window;
-        if (Pending.Count > keep)
+        _scanFrom = start;
+        // Not speech yet: keep the pre-roll (from where speech may have started) while waiting.
+        int from = _firstLoud >= 0 ? _firstLoud - preRoll : Pending.Count - preRoll - window;
+        if (from > 0)
         {
-            _sinceVoiceCheck -= Pending.Count - keep;
-            Pending.RemoveRange(0, Pending.Count - keep);
+            Pending.RemoveRange(0, from);
+            _scanFrom -= from;
+            _firstLoud = _firstLoud >= 0 ? _firstLoud - from : -1;
+            _lastLoud -= from;
         }
         return false;
     }

@@ -8,14 +8,26 @@ namespace Heimdall;
 
 internal static class ClientConfig
 {
-    private static MelonPreferences_Entry<bool> _enabled, _chimes, _cue, _buzz, _selfBifrost;
-    private static MelonPreferences_Entry<float> _reach, _volume;
+    private static MelonPreferences_Entry<bool> _on, _chimes, _cue, _buzz, _selfBifrost, _skyLook;
+    private static MelonPreferences_Entry<float> _reach, _volume, _skyAngle;
     private static MelonPreferences_Entry<string> _microphone, _speaker, _key, _talkButton;
     private static MelonPreferences_Entry<int> _speechLevel;
     private static MelonPreferences_Entry<bool> _wakeWord, _wakeLog, _gesture;
     private static MelonPreferences_Entry<string> _wakeWords, _wakeSpellings, _wakeLearned;
 
-    public static bool Enabled => _enabled.Value;
+    // Heimdall on this PC. Off: no wake word, talk button, key, gesture or sky look, and the mic stays closed.
+    public static bool On => _on.Value;
+
+    public static void SetOn(bool on)
+    {
+        _on.Value = on;
+        MelonPreferences.Save();
+    }
+
+    // Also ask by looking up at the sky and speaking.
+    public static bool SkyLook => _skyLook.Value;
+    // How far above the horizon (degrees) the head must point for the sky look.
+    public static float SkyAngle => Mathf.Clamp(_skyAngle.Value, 20f, 85f);
     public static bool Chimes => _chimes.Value;
     public static bool Cue => _cue.Value;
     public static bool Buzz => _buzz.Value;
@@ -65,7 +77,8 @@ internal static class ClientConfig
     public static void Init()
     {
         var c = MelonPreferences.CreateCategory("Heimdall");
-        _enabled = c.CreateEntry("Enabled", true, description: "Listen when an empty hand is held to the mouth.");
+        // A new name: "Enabled" was on by default, and turning Heimdall on is now each player's choice.
+        _on = c.CreateEntry("On", false, description: "Heimdall on this PC. Off: no wake word, talk button, key, gesture or sky look, and the mic stays closed. The tablet app turns it on and off too.");
         _reach = c.CreateEntry("Reach", 0.08f, description: "How close (metres) the hand must come to the mouth.");
         _microphone = c.CreateEntry("Microphone", "", description: "Microphone name; empty uses the voice chat one, or the default.");
         _speaker = c.CreateEntry("Speaker", "", description: "Playback device for replies; empty uses the Windows default, which the game plays on too.");
@@ -83,6 +96,8 @@ internal static class ClientConfig
         _wakeLearned = c.CreateEntry("WakeLearned", "", description: "Spellings the listener learnt from your voice (a short miss just before a hit, twice). They count when said on their own; delete any that misfire.");
         _wakeLog = c.CreateEntry("WakeLog", false, description: "Log what the wake word listener hears (stays on this PC), to tune the spellings.");
         _talkButton = c.CreateEntry("TalkButton", "DoubleTap", description: "DoubleTap: double-press the toggle-grab button (Index: trackpad; Touch: trigger) on an empty hand to ask, like saying the name. Off: no button.");
+        _skyLook = c.CreateEntry("SkyLook", false, description: "Also ask by looking up at the sky and speaking, without the wake word.");
+        _skyAngle = c.CreateEntry("SkyAngle", 55f, description: "Sky look: how far above the horizon you must look, degrees (20 to 85).");
         _key = c.CreateEntry("Key", "None", description: "Hold this key to talk, for flat screen (a Unity KeyCode such as V).");
     }
 }

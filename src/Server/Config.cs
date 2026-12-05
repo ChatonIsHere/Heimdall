@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using MelonLoader;
@@ -7,10 +8,10 @@ namespace Heimdall;
 
 internal static class Config
 {
-    private static MelonPreferences_Entry<string> _model, _voice, _roles, _safe, _tablet, _instructions, _itemEffect;
+    private static MelonPreferences_Entry<string> _model, _voice, _roles, _safe, _tablet, _instructions, _itemEffect, _aliases, _localEndpoint, _localModel, _localKeepAlive;
     private static MelonPreferences_Entry<int> _idleMinutes, _confirmSeconds;
     private static MelonPreferences_Entry<float> _groupRadius, _pointAngle, _pointDistance, _bifrostLift, _bifrostHeight, _bifrostRadius;
-    private static MelonPreferences_Entry<int> _historyTokens;
+    private static MelonPreferences_Entry<int> _historyTokens, _localContext, _localTimeout;
     private static MelonPreferences_Entry<bool> _debug;
 
     public static string Model => _model.Value.Trim();
@@ -19,6 +20,10 @@ internal static class Config
     public static string[] SafeCommands => Split(_safe.Value);
     public static string[] TabletWords => Split(_tablet.Value);
     public static string Instructions => _instructions.Value;
+    // Words speech gets wrong in item and material names: (as heard, meant).
+    public static IEnumerable<(string said, string meant)> Aliases => Split(_aliases.Value)
+        .Select(a => a.Split('=')).Where(p => p.Length == 2 && p[0].Trim().Length > 0 && p[1].Trim().Length > 0)
+        .Select(p => (p[0].Trim(), p[1].Trim()));
     // A prefab spawned where a given item appears, which every game shows (empty for none).
     public static string ItemEffect => _itemEffect.Value.Trim();
     public static int IdleMinutes => Math.Max(1, _idleMinutes.Value);
@@ -37,6 +42,13 @@ internal static class Config
     public static float PointDistance => Math.Max(2f, _pointDistance.Value);
     // How much conversation history to keep (tokens); it's trimmed back to this once it doubles.
     public static int HistoryTokens => Math.Max(1000, _historyTokens.Value);
+
+    // The self-hosted model (Ollama) that turns requests into actions; empty endpoint: Gemini does it all.
+    public static string LocalEndpoint => _localEndpoint.Value.Trim();
+    public static string LocalModel => _localModel.Value.Trim();
+    public static string LocalKeepAlive => _localKeepAlive.Value.Trim();
+    public static int LocalContext => Math.Max(4096, _localContext.Value);
+    public static int LocalTimeout => Math.Max(5, _localTimeout.Value);
 
     public static string KeyPath => Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "Heimdall", "gemini_key.txt");
 
@@ -57,6 +69,7 @@ internal static class Config
             description: "Commands with any of these words always wait for Run on the tablet; other unsafe ones are confirmed out loud.");
         _itemEffect = c.CreateEntry("ItemEffect", "smoke-puff", description: "A Runeworks effect, played small, where a given item appears (runeworks list shows them); empty for none.");
         _instructions = c.CreateEntry("Instructions", "", description: "Extra instructions for the assistant, such as server rules.");
+        _aliases = c.CreateEntry("Aliases", "", description: "Words speech gets wrong in item and material names, as heard=meant, comma separated (\"vallium=valyan, rod stewart=rod slim\"). Names that sound close are fixed without this.");
         _idleMinutes = c.CreateEntry("IdleMinutes", 5, description: "Close a player's conversation after this many idle minutes.");
         _confirmSeconds = c.CreateEntry("ConfirmSeconds", 60, description: "How long a tablet confirmation waits.");
         _groupRadius = c.CreateEntry("GroupRadius", 5f, description: "\"Us\" and \"we\" mean the speaker and everyone within this many metres, in the same area.");
@@ -66,6 +79,11 @@ internal static class Config
         _pointAngle = c.CreateEntry("PointAngle", 10f, description: "\"That guy\": the pointing cone's half-angle, degrees (looking uses 70% of it).");
         _pointDistance = c.CreateEntry("PointDistance", 60f, description: "\"That guy\": how far the pointing cone reaches, metres.");
         _historyTokens = c.CreateEntry("HistoryTokens", 3000, description: "Conversation history to keep, in tokens; trimmed back to this once it doubles. Every turn bills all of it.");
+        _localEndpoint = c.CreateEntry("LocalEndpoint", "", description: "A self-hosted Ollama (such as http://ollama:11434) that works out what to do, with every item, place, creature and command in its context. Gemini still listens and speaks. Empty: off, Gemini does it all.");
+        _localModel = c.CreateEntry("LocalModel", "qwen3:30b-a3b", description: "The Ollama model for LocalEndpoint. Use the same one as other apps on that Ollama, so it isn't swapped in and out.");
+        _localContext = c.CreateEntry("LocalContext", 24576, description: "The local model's context size, tokens (num_ctx). Match other apps on that Ollama, or it reloads the model.");
+        _localKeepAlive = c.CreateEntry("LocalKeepAlive", "30m", description: "How long Ollama keeps the local model loaded after a request (keep_alive), so the next one is quick.");
+        _localTimeout = c.CreateEntry("LocalTimeout", 120, description: "Seconds to wait for the local model on a request. It's loaded when a conversation starts, which can take minutes on a CPU.");
         _debug = c.CreateEntry("Debug", false, description: "Log every message to and from Gemini (audio left out).");
     }
 

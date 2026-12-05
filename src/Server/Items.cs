@@ -34,10 +34,24 @@ internal static class Items
     // With the names players use where they differ: "Evinon Steel Alloy (Valyum)".
     public static string MaterialText => string.Join(", ", Materials.Select(m => Names.WikiName(m.name) is { } w ? $"{m.name} ({w})" : m.name));
 
+    // The item with this name, ignoring case, spaces and a plural s at the end.
     public static NetworkPrefab Exact(string name, List<NetworkPrefab> pool = null)
     {
         var key = Squash(name);
-        return (pool ?? All).FirstOrDefault(p => Squash(p.name) == key);
+        var one = key.EndsWith("s") && !key.EndsWith("ss") ? key.Substring(0, key.Length - 1) : key;
+        return (pool ?? All).FirstOrDefault(p => Squash(p.name) == key) ?? (pool ?? All).FirstOrDefault(p => Squash(p.name) == one);
+    }
+
+    // A material's name without " Alloy": the start of its own items' names ("Evinon Steel Ingot").
+    public static string Stem(string material) => material.EndsWith(" Alloy") ? material.Substring(0, material.Length - 6) : material;
+
+    // Material names speech got wrong, put right ("Valyrian ingots" to "Evinon Steel Alloy ingots"), with the
+    // host's Aliases first.
+    public static string Respell(string text)
+    {
+        var names = Materials.SelectMany(m => new[] { (m.name, m.name), (Stem(m.name), m.name) })
+            .Concat(Names.MaterialNames()).ToList();
+        return Sound.Respell(text, names, Config.Aliases);
     }
 
     // The closest items by shared words (singular, ignoring case and "the"), best first.
@@ -86,7 +100,8 @@ internal static class Items
     // A material named at the start of an item name ("Gold Short Sword Blade"): the material and the rest.
     public static PhysicalMaterial SplitMaterial(ref string name)
     {
-        var said = Materials.Select(m => (said: m.name, material: m.name)).Concat(Names.MaterialNames());
+        var said = Materials.SelectMany(m => new[] { (said: m.name, material: m.name), (said: Stem(m.name), material: m.name) })
+            .Concat(Names.MaterialNames());
         foreach (var (word, material) in said.OrderByDescending(x => x.said.Length))
         {
             if (!name.StartsWith(word + " ", StringComparison.OrdinalIgnoreCase)) continue;
@@ -98,13 +113,27 @@ internal static class Items
         return null;
     }
 
-    public static PhysicalMaterial Material(string name)
+    // The one material a request names anywhere ("Valerian warhammer head, please"), by any name players use; null
+    // when it names none or several.
+    public static PhysicalMaterial MaterialIn(string request)
+    {
+        var words = " " + string.Join(" ", Respell(request ?? "").ToLowerInvariant().Split(' ').Select(w => new string(w.Where(char.IsLetter).ToArray()))) + " ";
+        var said = Materials.SelectMany(m => new[] { (said: m.name, material: m.name), (said: Stem(m.name), material: m.name) }).Concat(Names.MaterialNames());
+        var found = said.Where(x => words.Contains(" " + x.said.ToLowerInvariant() + " ")).Select(x => x.material).Distinct().ToList();
+        return found.Count == 1 ? Materials.FirstOrDefault(m => m.name == found[0]) : null;
+    }
+
+    public static PhysicalMaterial Material(string name, bool respell = true)
     {
         if (string.IsNullOrWhiteSpace(name)) return null;
         if (Names.Material(name) is { } wiki && Materials.FirstOrDefault(m => m.name == wiki) is { } known) return known;
         var key = Squash(name);
-        return Materials.FirstOrDefault(m => Squash(m.name) == key)
+        var found = Materials.FirstOrDefault(m => Squash(m.name) == key)
             ?? Materials.FirstOrDefault(m => Squash(m.name).StartsWith(key) || key.StartsWith(Squash(m.name)));
+        if (found != null || !respell) return found;
+        // Misheard ("Ebonsteel"): what it sounds like.
+        var heard = Respell(name);
+        return heard != name ? Material(heard, respell: false) : null;
     }
 
     private enum Kind { Metal, Wood, Leather, Cloth }
